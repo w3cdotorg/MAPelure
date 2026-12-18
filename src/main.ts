@@ -54,6 +54,12 @@ const store = {
   set mascot(v: boolean) {
     localStorage.setItem('mapelure.mascot', v ? 'on' : 'off');
   },
+  get bubbles() {
+    return localStorage.getItem('mapelure.bubbles') !== 'off';
+  },
+  set bubbles(v: boolean) {
+    localStorage.setItem('mapelure.bubbles', v ? 'on' : 'off');
+  },
   get voice() {
     return localStorage.getItem('mapelure.voice') !== 'off';
   },
@@ -387,6 +393,11 @@ function renderChrome() {
   $('#btn-mascot').setAttribute('aria-pressed', String(store.mascot));
   $('#btn-full').innerHTML = ICON.expand;
   name($('#btn-full'), t.ui.fullscreen);
+  $('#btn-full').hidden = !document.fullscreenEnabled; // e.g. iPhone Safari has no Fullscreen API
+  $('#btn-bubble').innerHTML = store.bubbles ? ICON.bubble : ICON.bubbleOff;
+  $('#btn-bubble').classList.toggle('off', !store.bubbles);
+  name($('#btn-bubble'), t.ui.bubbles);
+  $('#btn-bubble').setAttribute('aria-pressed', String(store.bubbles));
   $('#btn-guide').innerHTML = `${ICON.book}<span>${t.ui.guide}</span>`;
   name($('#btn-guide'), t.ui.guide);
   name($('#guide-close'), t.ui.close);
@@ -731,6 +742,12 @@ $('#btn-mascot').onclick = () => {
   mascot.setEnabled(store.mascot);
   renderChrome();
 };
+$('#btn-bubble').onclick = () => {
+  store.bubbles = !store.bubbles;
+  mascot.showText = store.bubbles;
+  if (!store.bubbles) mascot.hideText();
+  renderChrome();
+};
 $('#btn-full').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
@@ -903,6 +920,7 @@ function frame(now: number) {
 
 // ---------- boot ----------
 mascot.voice = store.voice;
+mascot.showText = store.bubbles;
 mascot.setEnabled(store.mascot && !OG);
 earth.setHome(store.home.lat, store.home.lon);
 solar.buildOrbits(simDate());

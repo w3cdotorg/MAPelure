@@ -37,6 +37,8 @@ export class Mascot {
   private subtitle: HTMLElement;
   enabled = true;
   voice = true;
+  /** Show the spoken lines as text (bubble or subtitle). */
+  showText = true;
   lang: Lang = 'fr';
   private last = '';
   private voices: SpeechSynthesisVoice[] = [];
@@ -67,6 +69,9 @@ export class Mascot {
       pelu.classList.add('jump');
       if (this.last) this.say(this.last);
     });
+    // A tap on the bubble puts it away.
+    this.bubble.addEventListener('click', () => this.hideText());
+    this.subtitle.addEventListener('click', () => this.hideText());
     const load = () => (this.voices = speechSynthesis.getVoices());
     if ('speechSynthesis' in window) {
       load();
@@ -99,7 +104,9 @@ export class Mascot {
 
   say(text: string, opts: { quick?: boolean } = {}) {
     this.last = text;
-    if (this.enabled) {
+    if (!this.showText) {
+      this.hideText();
+    } else if (this.enabled) {
       this.bubble.textContent = text;
       this.bubble.classList.add('show');
       this.subtitle.classList.remove('show');
@@ -125,6 +132,11 @@ export class Mascot {
     u.onend = () => this.root.classList.remove('talking');
     u.onerror = () => this.root.classList.remove('talking');
     speechSynthesis.speak(u);
+  }
+
+  hideText() {
+    this.bubble.classList.remove('show');
+    this.subtitle.classList.remove('show');
   }
 
   stop() {

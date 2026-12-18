@@ -113,9 +113,9 @@ body[data-station='moon'] .phase { display: flex; }
 @keyframes talk { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
 .mascot.blink .pelu-eyes { transform: scaleY(0.1); transform-origin: 70px 78px; }
 .bubble { max-width: 300px; margin: 0 0 6px; padding: 14px 18px; border-radius: 22px 22px 22px 6px; background: #fffdf8; color: #161a33; font-family: var(--kid); font-size: 18px; font-weight: 500; line-height: 1.3; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(10px) scale(0.95); transition: opacity 0.25s, transform 0.25s; }
-.bubble.show { opacity: 1; transform: none; }
-.subtitle { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); max-width: 60vw; padding: 10px 18px; border-radius: 16px; background: rgba(0, 0, 0, 0.6); font-family: var(--kid); font-size: 17px; text-align: center; opacity: 0; transition: opacity 0.25s; z-index: 5; pointer-events: none; }
-.subtitle.show { opacity: 1; }
+.bubble.show { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
+.subtitle { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); width: max-content; max-width: 60vw; padding: 10px 18px; border-radius: 16px; background: rgba(0, 0, 0, 0.6); font-family: var(--kid); font-size: 17px; text-align: center; opacity: 0; transition: opacity 0.25s; z-index: 5; pointer-events: none; }
+.subtitle.show { opacity: 1; pointer-events: auto; cursor: pointer; }
 
 /* ---------- guide ---------- */
 .guide { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(420px, 92vw); padding: 64px 28px 24px; background: rgba(252, 249, 243, 0.97); color: #161a33; border-radius: 26px; transform: translateX(110%); transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 8; overflow-y: auto; user-select: text; -webkit-user-select: text; box-shadow: -10px 0 60px rgba(0, 0, 0, 0.5); }
@@ -236,7 +236,7 @@ body[data-station='moon'] .phase { display: flex; }
   .action .action-name { display: none; }
   .action-icon, .action.big .action-icon { font-size: 26px; }
   .wrap-slider { display: none; }
-  .phase { top: 60px; bottom: auto; right: auto; left: max(10px, env(safe-area-inset-left)); }
+  .phase { top: 56px; bottom: auto; right: max(10px, env(safe-area-inset-right)); left: auto; }
   .phase canvas { width: 56px; height: 56px; }
   .counter { top: 56px; font-size: 56px; }
   .subtitle { top: 60px; }
@@ -253,9 +253,12 @@ body[data-station='moon'] .phase { display: flex; }
 }
 @media (max-width: 370px) {
   .nav-arrow { display: none; }
+  .tools { gap: 0; padding: 2px; }
+  .ico { min-width: 31px; height: 34px; }
+  .guide-btn { width: 31px; }
+  .top { gap: 4px; padding-left: 10px; padding-right: 6px; }
   .stop-icon { width: 40px; height: 40px; font-size: 22px; }
   .logo { font-size: 19px; }
-  .ico { min-width: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
