@@ -4,44 +4,60 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#0b1026" />
-    <title>MAPelure</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍊</text></svg>" />
+    <meta name="theme-color" content="#070b1f" />
+    <title>MAPelure · De la carte aux planètes</title>
+    <meta name="description" content="Un voyage en 3D pour les petits, avec un adulte : de la carte plate au globe, puis à la Lune et au système solaire. Données réelles, en français et en anglais." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MAPelure" />
+    <meta property="og:title" content="MAPelure · De la carte aux planètes / From map to planets" />
+    <meta property="og:description" content="Un voyage en 3D pour les petits : la carte s'enroule en globe, puis la Lune et les planètes, à leur vraie place. A 3D journey for young children, from a flat map to the solar system." />
+    <meta property="og:url" content="https://w3cdotorg.github.io/MAPelure/" />
+    <meta property="og:image" content="https://w3cdotorg.github.io/MAPelure/og-image.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://w3cdotorg.github.io/MAPelure/og-image.png" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <canvas id="scene"></canvas>
     <div id="labels"></div>
 
-    <header class="topbar">
-      <div class="brand">MAP<span>elure</span></div>
-      <div class="tools">
-        <button class="tool" id="btn-lang" title=""></button>
-        <button class="tool" id="btn-voice" title="">🔊</button>
-        <button class="tool" id="btn-mascot" title="">🍊</button>
-        <button class="tool" id="btn-full" title="">⛶</button>
-        <button class="tool guide-btn" id="btn-guide"><span>📖</span><b id="guide-label"></b></button>
+    <header class="top">
+      <div class="brand">
+        <div class="logo">MAP<span>elure</span></div>
+        <div class="crumb"><b id="crumb-num"></b><span id="crumb-name"></span></div>
+      </div>
+      <div id="timebar" class="pill timebar">
+        <div class="speeds" id="speeds"></div>
+        <div class="clock" id="clock"></div>
+      </div>
+      <div class="pill tools">
+        <button class="ico" id="btn-lang"></button>
+        <button class="ico" id="btn-voice"></button>
+        <button class="ico" id="btn-mascot"></button>
+        <button class="ico" id="btn-full"></button>
+        <button class="ico guide-btn" id="btn-guide"></button>
       </div>
     </header>
 
-    <div id="actions" class="actions"></div>
-    <div id="timebar" class="timebar">
-      <div class="speeds" id="speeds"></div>
-      <div class="clock" id="clock"></div>
-    </div>
-    <div id="phase" class="phase">
+    <div id="phase" class="card phase">
       <canvas width="160" height="160"></canvas>
       <div class="phase-name"></div>
     </div>
     <div id="counter" class="counter"></div>
 
-    <nav class="stations">
-      <button class="arrow" id="prev">◀</button>
-      <div id="station-buttons" class="station-buttons"></div>
-      <button class="arrow" id="next">▶</button>
-    </nav>
+    <footer class="dock">
+      <div id="actions" class="actions"></div>
+      <nav class="journey pill">
+        <button class="nav-arrow" id="prev"></button>
+        <div id="station-buttons" class="stops"></div>
+        <button class="nav-arrow" id="next"></button>
+      </nav>
+    </footer>
 
     <aside id="guide" class="guide">
-      <button class="close" id="guide-close">✕</button>
+      <button class="close" id="guide-close"></button>
       <div id="guide-body"></div>
       <div class="guide-settings">
         <label><span id="home-label"></span> <select id="home-select"></select></label>
@@ -54,12 +70,20 @@
         <div class="start-pelu" id="start-pelu"></div>
         <h1>MAP<span>elure</span></h1>
         <p id="tagline"></p>
-        <button id="play" class="play">▶</button>
+        <button id="play" class="play" disabled>
+          <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="56" /><circle id="ring-fg" cx="60" cy="60" r="56" /></svg>
+          <span class="play-icon"></span>
+        </button>
         <div class="start-lang">
-          <button data-lang="fr">🇫🇷 Français</button>
-          <button data-lang="en">🇬🇧 English</button>
+          <button data-lang="fr">Français</button>
+          <button data-lang="en">English</button>
         </div>
       </div>
+    </div>
+    <div id="og" class="og">
+      <div class="og-logo">MAP<span>elure</span></div>
+      <div class="og-tag">De la carte aux planètes<br /><em>From the map to the planets</em></div>
+      <div class="og-steps">🗺️ → 🍊 → 🌍 → 🌙 → ☀️</div>
     </div>
     <div id="fade" class="fade"></div>
     <script type="module" src="/src/main.ts"></script>

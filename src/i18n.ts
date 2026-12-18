@@ -119,6 +119,11 @@ export const STRINGS: Record<Lang, Strings> = {
     },
     ui: {
       guide: 'Guide adulte',
+      photo: 'Photo',
+      drawing: 'Dessin',
+      gNumbers: 'Les chiffres',
+      gAsk: 'À demander',
+      gMyth: 'Idée reçue',
       mascot: 'Mascotte',
       sound: 'Voix',
       lang: 'English',
@@ -145,7 +150,7 @@ export const STRINGS: Record<Lang, Strings> = {
       prev: 'Précédent',
       next: 'Suivant',
       fullscreen: 'Plein écran',
-      credits: 'Sources : Natural Earth (domaine public), world-atlas, astronomy-engine (MIT). Positions réelles calculées dans le navigateur.',
+      credits: 'Images : Solar System Scope (CC BY 4.0), NASA. Carte : Natural Earth (domaine public). Positions : astronomy-engine (MIT), calculées dans le navigateur.',
     },
     lines: {
       itIs: "C'est {name} !",
@@ -160,6 +165,9 @@ export const STRINGS: Record<Lang, Strings> = {
       trueOn: "En vrai, les planètes sont toutes petites et très loin. L'espace, c'est presque vide !",
       trueOff: 'On grossit les planètes pour bien les voir.',
       fast: 'Vroum ! Le temps passe très vite !',
+      photoOn: "Voici la vraie Terre, prise en photo depuis l'espace !",
+      photoOff: 'On revient à la carte en couleurs.',
+      moonTap: "C'est la Lune ! Elle est toute grise, pleine de cratères.",
     },
     planets: {
       Sun: { name: 'le Soleil', say: "C'est le Soleil, une étoile ! Il est très, très chaud.", fact: 'Une étoile de 1,4 million de km de diamètre.' },
@@ -255,6 +263,11 @@ export const STRINGS: Record<Lang, Strings> = {
     },
     ui: {
       guide: 'Adult guide',
+      photo: 'Photo',
+      drawing: 'Drawing',
+      gNumbers: 'Numbers',
+      gAsk: 'Ask the child',
+      gMyth: 'Common mistake',
       mascot: 'Mascot',
       sound: 'Voice',
       lang: 'Français',
@@ -281,7 +294,7 @@ export const STRINGS: Record<Lang, Strings> = {
       prev: 'Previous',
       next: 'Next',
       fullscreen: 'Full screen',
-      credits: 'Sources: Natural Earth (public domain), world-atlas, astronomy-engine (MIT). Real positions computed in the browser.',
+      credits: 'Images: Solar System Scope (CC BY 4.0), NASA. Map: Natural Earth (public domain). Positions: astronomy-engine (MIT), computed in the browser.',
     },
     lines: {
       itIs: "It's {name}!",
@@ -296,6 +309,9 @@ export const STRINGS: Record<Lang, Strings> = {
       trueOn: 'In real life, planets are tiny and very far apart. Space is almost empty!',
       trueOff: 'We make the planets bigger so we can see them.',
       fast: 'Zoom! Time is going really fast!',
+      photoOn: 'This is the real Earth, photographed from space!',
+      photoOff: 'Back to the colourful map.',
+      moonTap: "That's the Moon! It's all grey and full of craters.",
     },
     planets: {
       Sun: { name: 'the Sun', say: "That's the Sun, a star! It is very, very hot.", fact: 'A star 1.4 million km across.' },

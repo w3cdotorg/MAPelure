@@ -15,77 +15,10 @@ function canvasTex(w: number, h: number, paint: (ctx: CanvasRenderingContext2D, 
   return t;
 }
 
-function rand(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
 
-function blobs(ctx: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], rmin: number, rmax: number, seed: number) {
-  const r = rand(seed);
-  for (let i = 0; i < n; i++) {
-    ctx.beginPath();
-    const x = r() * w;
-    const y = h * 0.1 + r() * h * 0.8;
-    const rad = rmin + r() * (rmax - rmin);
-    ctx.ellipse(x, y, rad * 1.6, rad, 0, 0, Math.PI * 2);
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
-    ctx.fill();
-  }
-}
 
-function bands(ctx: CanvasRenderingContext2D, w: number, h: number, colors: string[], seed: number) {
-  const r = rand(seed);
-  let y = 0;
-  while (y < h) {
-    const bh = 8 + r() * 40;
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
-    ctx.fillRect(0, y, w, bh + 2);
-    y += bh;
-  }
-  // wavy turbulence
-  for (let i = 0; i < 400; i++) {
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)] + '88';
-    const yy = r() * h;
-    ctx.fillRect(r() * w, yy, 20 + r() * 120, 2 + r() * 5);
-  }
-}
 
-export function moonTexture() {
-  return canvasTex(1024, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#b9b6ae';
-    ctx.fillRect(0, 0, w, h);
-    blobs(ctx, w, h, 22, ['#8d8a84', '#7f7c76', '#96938c'], 20, 90, 7); // maria
-    const r = rand(11);
-    for (let i = 0; i < 500; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      const rad = 1 + Math.pow(r(), 3) * 18;
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(70,68,64,0.35)';
-      ctx.lineWidth = 1 + rad * 0.15;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + rad * 0.2, y + rad * 0.2, rad * 0.8, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(220,218,210,0.18)';
-      ctx.fill();
-    }
-  });
-}
 
-const PLANET_LOOK: Record<PlanetName, () => THREE.Texture> = {
-  Mercury: () => canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#9a948c'; c.fillRect(0, 0, w, h); blobs(c, w, h, 120, ['#7d776f', '#aca69c', '#8a847b'], 2, 14, 3); }),
-  Venus: () => canvasTex(512, 256, (c, w, h) => bands(c, w, h, ['#e8cf96', '#dcc084', '#f0dca8', '#d4b277'], 5)),
-  Earth: () => new THREE.Texture(), // replaced by the real map texture
-  Mars: () => canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#c1440e'; c.fillRect(0, 0, w, h); blobs(c, w, h, 60, ['#8e2f0b', '#d3602a', '#a83c12'], 6, 30, 9); c.fillStyle = '#f5efe8'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 12, w, 12); }),
-  Jupiter: () => canvasTex(1024, 512, (c, w, h) => { bands(c, w, h, ['#d8b48a', '#c58f5d', '#efe0c6', '#b07a4f', '#e3c9a3'], 17); c.beginPath(); c.ellipse(w * 0.62, h * 0.66, 46, 26, 0, 0, Math.PI * 2); c.fillStyle = '#b5502f'; c.fill(); }),
-  Saturn: () => canvasTex(1024, 512, (c, w, h) => bands(c, w, h, ['#e8d4a2', '#d6bd84', '#f0e2bb', '#c9ab6c'], 23)),
-  Uranus: () => canvasTex(512, 256, (c, w, h) => bands(c, w, h, ['#a6e3e9', '#9ad9e0', '#b4ecf0'], 29)),
-  Neptune: () => canvasTex(512, 256, (c, w, h) => { bands(c, w, h, ['#3f62d6', '#3556c4', '#4a70e6'], 31); c.beginPath(); c.ellipse(w * 0.4, h * 0.6, 22, 12, 0, 0, Math.PI * 2); c.fillStyle = '#20307a'; c.fill(); }),
-};
 
 const RADIUS_KM: Record<PlanetName | 'Sun', number> = {
   Sun: 695700,
@@ -110,15 +43,16 @@ export class MoonSystem {
   private ghosts: THREE.Mesh[] = [];
   private ghostMat: THREE.MeshBasicMaterial;
 
-  constructor(earthTex: THREE.Texture) {
+  constructor(earthTex: THREE.Texture, moonTex: THREE.Texture) {
+    moonTex.colorSpace = THREE.SRGBColorSpace;
     this.moon = new THREE.Mesh(
-      new THREE.SphereGeometry(1737.4 / EARTH_KM, 64, 32),
-      new THREE.MeshStandardMaterial({ map: moonTexture(), roughness: 1, metalness: 0 }),
+      new THREE.SphereGeometry(1737.4 / EARTH_KM, 96, 48),
+      new THREE.MeshStandardMaterial({ map: moonTex, roughness: 1, metalness: 0 }),
     );
     this.sky.add(this.moon, this.light, this.light.target);
     this.orbit = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x9fb7ff, transparent: true, opacity: 0.35 }));
     this.sky.add(this.orbit);
-    this.ghostMat = new THREE.MeshBasicMaterial({ map: earthTex, transparent: true, opacity: 0.5, depthWrite: false });
+    this.ghostMat = new THREE.MeshBasicMaterial({ map: earthTex, transparent: true, opacity: 0.55, depthWrite: false });
   }
 
   /** Place the Moon (and sunlight) for `date`. Positions are in the inertial (equatorial) frame. */
@@ -195,9 +129,10 @@ export class SolarSystem {
   private sunMat: THREE.ShaderMaterial;
   trueScale = 0; // 0 readable → 1 true (animated)
 
-  constructor(earthTex: THREE.Texture, labelLayer: HTMLElement) {
-    // Sun
-    this.sunMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: SUN_VERT, fragmentShader: SUN_FRAG });
+  constructor(tex: Record<string, THREE.Texture>, labelLayer: HTMLElement) {
+    for (const t of Object.values(tex)) t.colorSpace = THREE.SRGBColorSpace;
+    // Sun: real photo texture, boosted above 1.0 so the bloom pass makes it glow.
+    this.sunMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uMap: { value: tex.sun } }, vertexShader: SUN_VERT, fragmentShader: SUN_FRAG });
     const sun = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), this.sunMat);
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffb347, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
@@ -219,10 +154,9 @@ export class SolarSystem {
       const holder = new THREE.Group();
       const tilt = new THREE.Group();
       tilt.rotation.z = THREE.MathUtils.degToRad(TILT_DEG[p]);
-      const tex = p === 'Earth' ? earthTex : PLANET_LOOK[p]();
-      const spin = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 }));
+      const spin = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.MeshStandardMaterial({ map: tex[p.toLowerCase()], roughness: 0.9, metalness: 0 }));
       tilt.add(spin);
-      if (p === 'Saturn') tilt.add(saturnRings());
+      if (p === 'Saturn') tilt.add(saturnRings(tex.saturn_ring));
       holder.add(tilt);
       this.group.add(holder);
       this.bodies.push({ name: p, mesh: holder, spin, radiusKm: RADIUS_KM[p], au: new THREE.Vector3(), label: makeLabel(labelLayer, p) });
@@ -309,27 +243,17 @@ function glowTexture() {
   });
 }
 
-function saturnRings() {
+function saturnRings(tex: THREE.Texture) {
   const inner = 74500 / 58232;
   const outer = 140220 / 58232;
-  const geo = new THREE.RingGeometry(inner, outer, 128, 1);
-  // Remap UVs radially so the band texture runs from inner to outer edge.
+  const geo = new THREE.RingGeometry(inner, outer, 160, 1);
+  // Remap UVs radially: the texture is a strip running from the inner to the outer edge.
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
     const r = Math.hypot(pos.getX(i), pos.getY(i));
     uv.setXY(i, (r - inner) / (outer - inner), 0.5);
   }
-  const tex = canvasTex(512, 4, (c, w, h) => {
-    const r = rand(41);
-    for (let x = 0; x < w; x++) {
-      const gap = x > w * 0.58 && x < w * 0.64; // Cassini division
-      const a = gap ? 0.05 : 0.35 + r() * 0.5;
-      const v = 190 + Math.floor(r() * 50);
-      c.fillStyle = `rgba(${v},${v - 15},${v - 45},${a})`;
-      c.fillRect(x, 0, 1, h);
-    }
-  });
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false }));
   mesh.rotation.x = -Math.PI / 2;
   return mesh;
@@ -354,21 +278,18 @@ const SUN_FRAG = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform float uTime;
+uniform sampler2D uMap;
 varying vec3 vP;
 varying vec3 vN;
 varying vec3 vV;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 p) {
-  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 p = normalize(vP) * 4.0;
-  float n = noise(p + uTime * 0.05) * 0.5 + noise(p * 2.3 - uTime * 0.08) * 0.3 + noise(p * 6.0 + uTime * 0.1) * 0.2;
-  float limb = pow(max(dot(normalize(vN), normalize(vV)), 0.0), 0.45);
-  vec3 col = mix(vec3(1.0, 0.45, 0.05), vec3(1.0, 0.9, 0.55), n) * (0.55 + 0.6 * limb);
-  gl_FragColor = vec4(col * 2.4, 1.0);
+  vec3 p = normalize(vP);
+  vec2 uv = vec2(atan(p.x, p.z) / (2.0 * PI) + 0.5 + uTime * 0.004, asin(p.y) / PI + 0.5);
+  vec3 tex = texture2D(uMap, uv).rgb;
+  float flick = 0.94 + 0.06 * sin(uTime * 2.0 + p.x * 9.0 + p.y * 7.0);
+  float limb = pow(max(dot(normalize(vN), normalize(vV)), 0.0), 0.4);
+  vec3 col = tex * vec3(1.15, 0.95, 0.7) * (0.6 + 0.55 * limb) * flick;
+  gl_FragColor = vec4(col * 1.7, 1.0);
 }
 `;

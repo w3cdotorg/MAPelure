@@ -23,22 +23,26 @@ export interface EarthState {
   merc: number; // 0 equirectangular → 1 Mercator (flat only)
   lonOffset: number; // radians: display longitude = geo longitude + lonOffset
   night: number; // 0 no day/night shading → 1 full
+  photo: number; // 0 drawn map → 1 real satellite imagery
 }
 
 export class Earth {
   readonly group = new THREE.Group();
   readonly countries: Country[];
-  readonly state: EarthState = { wrap: 0, merc: 0, lonOffset: 0, night: 0 };
+  readonly state: EarthState = { wrap: 0, merc: 0, lonOffset: 0, night: 0, photo: 0 };
   private material: THREE.ShaderMaterial;
-  private atmosphere: THREE.Mesh;
+  private atmosphere: THREE.Sprite;
   private canvas: HTMLCanvasElement;
-  readonly texture: THREE.CanvasTexture;
+  private overlay: HTMLCanvasElement;
+  readonly texture: THREE.CanvasTexture; // drawn map (ocean + countries)
+  private overlayTex: THREE.CanvasTexture; // borders, selection, circles, home
+  private proj = geoEquirectangular();
   private colors = new Map<Country, string>();
   private tissot = false;
   private selected: Country | null = null;
   private home: { lat: number; lon: number } = { lat: 48.8566, lon: 2.3522 };
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  constructor(renderer: THREE.WebGLRenderer, photo: { day: THREE.Texture; night: THREE.Texture; brc: THREE.Texture }) {
     const topo = countries50 as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
     const fc = feature(topo, topo.objects.countries) as FeatureCollection<Geometry, { name: string }>;
     this.countries = fc.features as Country[];
@@ -53,18 +57,39 @@ export class Earth {
       this.colors.set(c, PALETTE[k]);
     });
 
+    const aniso = renderer.capabilities.getMaxAnisotropy();
+    const mk = (c: HTMLCanvasElement) => {
+      c.width = 4096;
+      c.height = 2048;
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = aniso;
+      return t;
+    };
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 4096;
-    this.canvas.height = 2048;
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.wrapS = THREE.RepeatWrapping;
-    this.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    this.texture = mk(this.canvas);
+    this.overlay = document.createElement('canvas');
+    this.overlayTex = mk(this.overlay);
+    this.proj = geoEquirectangular().scale(4096 / (2 * Math.PI)).translate([2048, 1024]).precision(0.1);
+    for (const t of [photo.day, photo.night, photo.brc]) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = aniso;
+    }
+    photo.day.colorSpace = THREE.SRGBColorSpace;
+    photo.night.colorSpace = THREE.SRGBColorSpace;
+    this.drawBase();
     this.draw();
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uMap: { value: this.texture },
+        uOverlay: { value: this.overlayTex },
+        uDay: { value: photo.day },
+        uNightTex: { value: photo.night },
+        uBrc: { value: photo.brc },
+        uPhoto: { value: 0 },
+        uTime: { value: 0 },
         uWrap: { value: 0 },
         uMerc: { value: 0 },
         uLonOffset: { value: 0 },
@@ -81,18 +106,24 @@ export class Earth {
     mesh.frustumCulled = false;
     this.group.add(mesh);
 
-    this.atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.07, 96, 64),
-      new THREE.ShaderMaterial({
-        uniforms: { uOpacity: { value: 0 }, uColor: { value: new THREE.Color('#6fb7ff') } },
-        vertexShader: ATMO_VERT,
-        fragmentShader: ATMO_FRAG,
-        side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
+    // Atmosphere halo: a camera-facing sprite with a soft radial ring just outside the globe.
+    const halo = document.createElement('canvas');
+    halo.width = halo.height = 512;
+    const hc = halo.getContext('2d')!;
+    const grd = hc.createRadialGradient(256, 256, 0, 256, 256, 256);
+    const k = 1 / 1.25; // globe radius relative to sprite half-size
+    grd.addColorStop(0, 'rgba(120,190,255,0)');
+    grd.addColorStop(k * 0.9, 'rgba(120,190,255,0)');
+    grd.addColorStop(k * 0.985, 'rgba(140,200,255,0.55)');
+    grd.addColorStop(k * 1.02, 'rgba(110,180,255,0.35)');
+    grd.addColorStop(k * 1.12, 'rgba(80,150,255,0.08)');
+    grd.addColorStop(1, 'rgba(80,150,255,0)');
+    hc.fillStyle = grd;
+    hc.fillRect(0, 0, 512, 512);
+    const haloTex = new THREE.CanvasTexture(halo);
+    haloTex.colorSpace = THREE.SRGBColorSpace;
+    this.atmosphere = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    this.atmosphere.scale.setScalar(R * 2.5);
     this.group.add(this.atmosphere);
   }
 
@@ -126,8 +157,10 @@ export class Earth {
     u.uMerc.value = this.state.merc * (1 - Math.min(1, this.state.wrap * 2));
     u.uLonOffset.value = this.state.lonOffset;
     u.uNight.value = this.state.night;
+    u.uPhoto.value = this.state.photo;
+    u.uTime.value = performance.now() / 1000;
     const sph = THREE.MathUtils.smoothstep(this.state.wrap, 0.6, 1);
-    (this.atmosphere.material as THREE.ShaderMaterial).uniforms.uOpacity.value = sph;
+    this.atmosphere.material.opacity = sph;
     this.atmosphere.visible = sph > 0.01;
   }
 
@@ -176,48 +209,64 @@ export class Earth {
     return new THREE.Vector3(dl * R, y * R, lift);
   }
 
-  private draw() {
+  /** Ocean, graticule and coloured countries: drawn once. */
+  private drawBase() {
     const W = this.canvas.width;
     const H = this.canvas.height;
     const ctx = this.canvas.getContext('2d')!;
-    const proj = geoEquirectangular().scale(W / (2 * Math.PI)).translate([W / 2, H / 2]).precision(0.1);
-    const path = geoPath(proj, ctx);
-
-    // Ocean: deep in the middle, lighter towards the poles.
+    const path = geoPath(this.proj, ctx);
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#bfe3f5');
-    g.addColorStop(0.18, '#5fb4dc');
-    g.addColorStop(0.5, '#2f86c4');
-    g.addColorStop(0.82, '#5fb4dc');
-    g.addColorStop(1, '#e6f4fb');
+    g.addColorStop(0, '#c9ecfb');
+    g.addColorStop(0.16, '#5ab8e6');
+    g.addColorStop(0.5, '#1f7fc9');
+    g.addColorStop(0.84, '#5ab8e6');
+    g.addColorStop(1, '#eef8fd');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-
-    // Graticule.
     ctx.beginPath();
     path(geoGraticule10());
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    // Equator.
+    for (const c of this.countries) {
+      ctx.beginPath();
+      path(c);
+      ctx.fillStyle = c.properties?.name === 'Antarctica' ? '#f4f8fb' : this.colors.get(c)!;
+      ctx.fill();
+    }
+    this.texture.needsUpdate = true;
+  }
+
+  /** Transparent layer on top of both the drawn map and the photo: borders, selection, circles, home. */
+  private draw() {
+    const W = this.overlay.width;
+    const H = this.overlay.height;
+    const ctx = this.overlay.getContext('2d')!;
+    const path = geoPath(this.proj, ctx);
+    ctx.clearRect(0, 0, W, H);
+
     ctx.beginPath();
     ctx.setLineDash([18, 14]);
     ctx.moveTo(0, H / 2);
     ctx.lineTo(W, H / 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Countries.
-    for (const c of this.countries) {
+    ctx.beginPath();
+    for (const c of this.countries) path(c);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.stroke();
+
+    if (this.selected) {
       ctx.beginPath();
-      path(c);
-      const isAntarctica = c.properties?.name === 'Antarctica';
-      ctx.fillStyle = c === this.selected ? '#ffef5a' : isAntarctica ? '#f4f8fb' : this.colors.get(c)!;
+      path(this.selected);
+      ctx.fillStyle = 'rgba(255,228,77,0.78)';
       ctx.fill();
-      ctx.lineWidth = c === this.selected ? 7 : 2;
-      ctx.strokeStyle = c === this.selected ? '#c2410c' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#ff7a00';
       ctx.stroke();
     }
 
@@ -227,26 +276,25 @@ export class Earth {
         for (let lon = -165; lon <= 165; lon += 30) {
           ctx.beginPath();
           path(geoCircle().center([lon, lat]).radius(6).precision(2)());
-          ctx.fillStyle = 'rgba(255,120,20,0.62)';
+          ctx.fillStyle = 'rgba(255,122,0,0.66)';
           ctx.fill();
           ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.95)';
           ctx.stroke();
         }
       }
     }
 
-    // Home marker.
-    const [hx, hy] = proj([this.home.lon, this.home.lat])!;
+    const [hx, hy] = this.proj([this.home.lon, this.home.lat])!;
     ctx.beginPath();
-    ctx.arc(hx, hy, 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#e63946';
+    ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff3b5c';
     ctx.fill();
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#fff';
     ctx.stroke();
 
-    this.texture.needsUpdate = true;
+    this.overlayTex.needsUpdate = true;
   }
 }
 
@@ -322,6 +370,12 @@ const FRAG = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uMap;
+uniform sampler2D uOverlay;
+uniform sampler2D uDay;
+uniform sampler2D uNightTex;
+uniform sampler2D uBrc;
+uniform float uPhoto;
+uniform float uTime;
 uniform float uLonOffset;
 uniform float uNight;
 uniform vec3 uSunGeo;
@@ -332,11 +386,18 @@ void main() {
   float lon = vLonLat.x - uLonOffset;
   float lat = vLonLat.y;
   vec2 uv = vec2(lon / (2.0 * PI) + 0.5, lat / PI + 0.5);
-  vec3 col = texture2D(uMap, uv).rgb;
 
-  // Soft studio light so the shape reads in 3D even without the Sun.
+  vec3 drawn = texture2D(uMap, uv).rgb;
+  vec3 photo = texture2D(uDay, uv).rgb;
+  vec3 col = mix(drawn, photo, uPhoto);
+  // Clouds drift slowly eastwards.
+  float cloud = texture2D(uBrc, uv - vec2(uTime * 0.0006, 0.0)).b * uPhoto;
+  vec4 ov = texture2D(uOverlay, uv);
+  col = mix(col, ov.rgb, ov.a * (1.0 - 0.45 * uPhoto));
+  col = mix(col, vec3(1.0), cloud * 0.85);
+
   vec3 nv = normalize(vNormalV) * (gl_FrontFacing ? 1.0 : -1.0);
-  float studio = 0.72 + 0.28 * max(dot(nv, normalize(vec3(-0.4, 0.5, 0.8))), 0.0);
+  float studio = 0.74 + 0.26 * max(dot(nv, normalize(vec3(-0.4, 0.5, 0.8))), 0.0);
   if (!gl_FrontFacing) studio *= 0.6;
   vec3 lit = col * studio;
 
@@ -344,7 +405,8 @@ void main() {
   vec3 g = vec3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat));
   float d = dot(g, uSunGeo);
   float day = smoothstep(-0.10, 0.10, d);
-  vec3 nightCol = col * 0.09 + vec3(0.01, 0.02, 0.07);
+  vec3 lights = texture2D(uNightTex, uv).rgb * vec3(1.6, 1.25, 0.8) * (1.0 - cloud);
+  vec3 nightCol = mix(col * 0.09 + vec3(0.01, 0.02, 0.07), col * 0.025 + lights * 1.4, uPhoto);
   float twilight = exp(-d * d * 120.0) * 0.35;
   vec3 dn = mix(nightCol, col * (0.85 + 0.25 * max(d, 0.0)), day) + vec3(1.0, 0.45, 0.2) * twilight * 0.25;
   vec3 outc = mix(lit, dn, uNight);
@@ -354,29 +416,3 @@ void main() {
 }
 `;
 
-const ATMO_VERT = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_vertex>
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vV = normalize(-mv.xyz);
-  gl_Position = projectionMatrix * mv;
-  #include <logdepthbuf_vertex>
-}
-`;
-const ATMO_FRAG = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_fragment>
-uniform float uOpacity;
-uniform vec3 uColor;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  #include <logdepthbuf_fragment>
-  float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
-  gl_FragColor = vec4(uColor * f * 1.4 * uOpacity, 1.0);
-}
-`;
