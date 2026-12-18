@@ -203,7 +203,7 @@ export class Earth {
       const r = R + lift;
       return new THREE.Vector3(r * Math.cos(lat) * Math.sin(dl), r * Math.sin(lat), r * Math.cos(lat) * Math.cos(dl));
     }
-    const m = this.state.merc;
+    const m = this.state.merc * (1 - Math.min(1, w * 2));
     const yl = Math.max(-MERC_MAX_LAT, Math.min(MERC_MAX_LAT, lat));
     const y = lat * (1 - m) + Math.log(Math.tan(Math.PI / 4 + yl / 2)) * m;
     return new THREE.Vector3(dl * R, y * R, lift);

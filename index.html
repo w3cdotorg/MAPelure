@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#070b1f" />
     <title>MAPelure · De la carte aux planètes</title>
@@ -20,43 +20,45 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <canvas id="scene"></canvas>
-    <div id="labels"></div>
+    <main>
+      <canvas id="scene" role="img"></canvas>
+      <div id="labels" aria-live="off"></div>
+      <div id="phase" class="card phase">
+        <canvas width="160" height="160" aria-hidden="true"></canvas>
+        <div class="phase-name"></div>
+      </div>
+      <div id="counter" class="counter" aria-live="polite"></div>
+    </main>
 
     <header class="top">
       <div class="brand">
         <div class="logo">MAP<span>elure</span></div>
         <div class="crumb"><b id="crumb-num"></b><span id="crumb-name"></span></div>
       </div>
-      <div id="timebar" class="pill timebar">
+      <div id="timebar" class="pill timebar" role="group">
         <div class="speeds" id="speeds"></div>
-        <div class="clock" id="clock"></div>
+        <div class="clock" id="clock" aria-hidden="true"></div>
       </div>
-      <div class="pill tools">
+      <div class="pill tools" role="toolbar">
         <button class="ico" id="btn-lang"></button>
         <button class="ico" id="btn-voice"></button>
         <button class="ico" id="btn-mascot"></button>
         <button class="ico" id="btn-full"></button>
-        <button class="ico guide-btn" id="btn-guide"></button>
+        <button class="ico guide-btn" id="btn-guide" aria-controls="guide" aria-expanded="false"></button>
       </div>
     </header>
 
-    <div id="phase" class="card phase">
-      <canvas width="160" height="160"></canvas>
-      <div class="phase-name"></div>
-    </div>
-    <div id="counter" class="counter"></div>
 
     <footer class="dock">
       <div id="actions" class="actions"></div>
-      <nav class="journey pill">
+      <nav class="journey pill" id="journey">
         <button class="nav-arrow" id="prev"></button>
         <div id="station-buttons" class="stops"></div>
         <button class="nav-arrow" id="next"></button>
       </nav>
     </footer>
 
-    <aside id="guide" class="guide">
+    <aside id="guide" class="guide" role="dialog" aria-labelledby="guide-title" inert>
       <button class="close" id="guide-close"></button>
       <div id="guide-body"></div>
       <div class="guide-settings">
@@ -65,27 +67,27 @@
       <p class="credits" id="credits"></p>
     </aside>
 
-    <div id="start" class="start">
+    <div id="start" class="start" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <div class="start-card">
         <div class="start-pelu" id="start-pelu"></div>
-        <h1>MAP<span>elure</span></h1>
+        <h1 id="start-title">MAP<span>elure</span></h1>
         <p id="tagline"></p>
         <button id="play" class="play" disabled>
-          <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="56" /><circle id="ring-fg" cx="60" cy="60" r="56" /></svg>
+          <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="56" /><circle id="ring-fg" cx="60" cy="60" r="56" /></svg>
           <span class="play-icon"></span>
         </button>
-        <div class="start-lang">
-          <button data-lang="fr">Français</button>
-          <button data-lang="en">English</button>
+        <div class="start-lang" role="group" aria-label="Langue / Language">
+          <button data-lang="fr" lang="fr">Français</button>
+          <button data-lang="en" lang="en">English</button>
         </div>
       </div>
     </div>
-    <div id="og" class="og">
+    <div id="og" class="og" aria-hidden="true">
       <div class="og-logo">MAP<span>elure</span></div>
       <div class="og-tag">De la carte aux planètes<br /><em>From the map to the planets</em></div>
       <div class="og-steps">🗺️ → 🍊 → 🌍 → 🌙 → ☀️</div>
     </div>
-    <div id="fade" class="fade"></div>
+    <div id="fade" class="fade" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

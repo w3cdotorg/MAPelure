@@ -158,6 +158,12 @@ let speed = 1;
 let simMs = Date.now();
 const simDate = () => new Date(simMs);
 
+// ---------- a11y helper ----------
+function name(el: Element, text: string) {
+  el.setAttribute('aria-label', text);
+  (el as HTMLElement).title = text;
+}
+
 // ---------- app state ----------
 let station = 0;
 let viewRot = 0; // user rotation (radians)
@@ -170,7 +176,9 @@ let photoChoice = 0; // drawn (0) or photo (1) on the map stations
 // ---------- safe area: keep the 3D subject away from the UI ----------
 function safe() {
   if (OG) return { top: 0, bottom: 0, frac: 0.82 };
-  const top = document.querySelector('.top')!.getBoundingClientRect().bottom + 12;
+  let top = document.querySelector('.top')!.getBoundingClientRect().bottom + 12;
+  const tb = $('#timebar').getBoundingClientRect();
+  if (tb.height > 0) top = Math.max(top, tb.bottom + 12);
   const bottom = window.innerHeight - document.querySelector('.dock')!.getBoundingClientRect().top + 12;
   const H = window.innerHeight;
   return { top, bottom, frac: Math.max(0.35, (H - top - bottom) / H) };
@@ -194,8 +202,9 @@ function buildStationButtons() {
   STATIONS.forEach((s, i) => {
     const b = document.createElement('button');
     b.className = 'stop' + (i === station ? ' active' : '') + (i < station ? ' done' : '');
-    b.innerHTML = `<span class="stop-icon">${s.icon}</span><span class="stop-name">${T().stations[s.id]}</span>`;
-    b.title = T().stations[s.id];
+    b.innerHTML = `<span class="stop-icon" aria-hidden="true">${s.icon}</span><span class="stop-name">${T().stations[s.id]}</span>`;
+    name(b, `${i + 1}. ${T().stations[s.id]}`);
+    if (i === station) b.setAttribute('aria-current', 'step');
     b.onclick = () => goTo(i);
     wrap.appendChild(b);
   });
@@ -210,7 +219,8 @@ function buildSpeeds() {
     const b = document.createElement('button');
     b.className = 'speed' + (s.v === speed ? ' active' : '');
     b.innerHTML = s.icon;
-    b.title = T().ui[s.key];
+    name(b, T().ui[s.key]);
+    b.setAttribute('aria-pressed', String(s.v === speed));
     b.onclick = () => {
       speed = s.v;
       if (s.v >= 86400 * 30) mascot.say(T().lines.fast, { quick: true });
@@ -221,7 +231,7 @@ function buildSpeeds() {
   const now = document.createElement('button');
   now.className = 'speed now';
   now.innerHTML = ICON.reset;
-  now.title = T().ui.now;
+  name(now, T().ui.now);
   now.onclick = () => {
     simMs = Date.now();
     speed = 1;
@@ -255,8 +265,16 @@ function actionsFor(id: StationId): Action[] {
   const mercA: Action = {
     icon: '📐',
     label: t.ui.mercator,
-    on: () => earth.state.merc > 0.5,
+    on: () => earth.state.merc > 0.5 && earth.state.wrap < 0.5,
     run: () => {
+      // On the globe there is no projection: the school map only exists flat, so unroll into it.
+      if (earth.state.wrap > 0.02) {
+        tweens.to(earth.state, { merc: 1 }, 1600);
+        setWrap(0, false);
+        mascot.say(t.lines.mercatorOn);
+        setTimeout(renderActions, 50);
+        return;
+      }
       const to = earth.state.merc > 0.5 ? 0 : 1;
       tweens.to(earth.state, { merc: to }, 1600);
       if (earth.state.wrap < 0.02) cameraFly(flatCamera(to), new THREE.Vector3(), 1600);
@@ -312,7 +330,9 @@ function renderActions() {
   for (const a of actionsFor(STATIONS[station].id)) {
     const b = document.createElement('button');
     b.className = 'action' + (a.big ? ' big' : '') + (a.on?.() ? ' on' : '');
-    b.innerHTML = `<span class="action-icon">${a.icon}</span><span class="action-name">${a.label}</span>`;
+    b.innerHTML = `<span class="action-icon" aria-hidden="true">${a.icon}</span><span class="action-name">${a.label}</span>`;
+    b.title = a.label;
+    if (a.on) b.setAttribute('aria-pressed', String(!!a.on()));
     b.onclick = () => {
       b.classList.remove('pop');
       void b.offsetWidth;
@@ -329,6 +349,7 @@ function renderActions() {
     r.step = '0.001';
     r.value = String(earth.state.wrap);
     r.className = 'wrap-slider';
+    r.setAttribute('aria-label', T().ui.wrapSlider);
     r.oninput = () => {
       tweens.cancel(earth.state);
       earth.state.wrap = Number(r.value);
@@ -344,7 +365,7 @@ function renderGuide() {
   const t = T().ui;
   $('#guide-body').innerHTML = `
     <div class="guide-kicker">${station + 1} / ${STATIONS.length}</div>
-    <h2>${g.title}</h2>
+    <h2 id="guide-title">${g.title}</h2>
     <p>${g.idea}</p>
     <h3>${t.gNumbers}</h3><ul>${g.numbers.map((n) => `<li>${n}</li>`).join('')}</ul>
     <h3>${t.gAsk}</h3><ul>${g.ask.map((n) => `<li>${n}</li>`).join('')}</ul>
@@ -355,21 +376,31 @@ function renderChrome() {
   const t = T();
   document.documentElement.lang = lang;
   $('#btn-lang').textContent = lang === 'fr' ? 'EN' : 'FR';
-  $('#btn-lang').title = t.ui.lang;
+  name($('#btn-lang'), t.ui.lang);
+  $('#btn-lang').setAttribute('lang', lang === 'fr' ? 'en' : 'fr');
   $('#btn-voice').innerHTML = store.voice ? ICON.volume : ICON.mute;
-  $('#btn-voice').title = t.ui.sound;
+  name($('#btn-voice'), t.ui.sound);
+  $('#btn-voice').setAttribute('aria-pressed', String(store.voice));
   $('#btn-mascot').innerHTML = ICON.smile;
   $('#btn-mascot').classList.toggle('off', !store.mascot);
-  $('#btn-mascot').title = t.ui.mascot;
+  name($('#btn-mascot'), t.ui.mascot);
+  $('#btn-mascot').setAttribute('aria-pressed', String(store.mascot));
   $('#btn-full').innerHTML = ICON.expand;
-  $('#btn-full').title = t.ui.fullscreen;
+  name($('#btn-full'), t.ui.fullscreen);
   $('#btn-guide').innerHTML = `${ICON.book}<span>${t.ui.guide}</span>`;
+  name($('#btn-guide'), t.ui.guide);
+  name($('#guide-close'), t.ui.close);
+  name($('#play'), t.ui.play);
+  name(mascot.pelu, t.ui.peluAgain);
+  $('#journey').setAttribute('aria-label', t.ui.stationsNav);
+  $('#timebar').setAttribute('aria-label', t.ui.timeNav);
+  $('#scene').setAttribute('aria-label', fmt(t.ui.scene, { name: t.stations[STATIONS[station].id] }));
   $('#guide-close').innerHTML = ICON.close;
   $('#prev').innerHTML = ICON.left;
   $('#next').innerHTML = ICON.right;
   $('#tagline').textContent = t.appTagline;
-  $('#prev').title = t.ui.prev;
-  $('#next').title = t.ui.next;
+  name($('#prev'), t.ui.prev);
+  name($('#next'), t.ui.next);
   $('.play-icon').innerHTML = ICON.play;
   $('#home-label').textContent = t.ui.homeSetting;
   $('#credits').textContent = t.ui.credits;
@@ -455,6 +486,9 @@ function goTo(i: number, opts: { silent?: boolean } = {}) {
   } else apply();
 
   document.body.dataset.station = id;
+  $('#scene').setAttribute('aria-label', fmt(T().ui.scene, { name: T().stations[id] }));
+  $<HTMLButtonElement>('#prev').disabled = i === 0;
+  $<HTMLButtonElement>('#next').disabled = i === STATIONS.length - 1;
   buildStationButtons();
   renderActions();
   renderGuide();
@@ -701,8 +735,15 @@ $('#btn-full').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
 };
-$('#btn-guide').onclick = () => document.body.classList.toggle('guide-open');
-$('#guide-close').onclick = () => document.body.classList.remove('guide-open');
+function setGuide(open: boolean) {
+  document.body.classList.toggle('guide-open', open);
+  $('#btn-guide').setAttribute('aria-expanded', String(open));
+  $('#guide').toggleAttribute('inert', !open);
+  if (open) $('#guide-close').focus();
+  else if (document.activeElement && $('#guide').contains(document.activeElement)) $('#btn-guide').focus();
+}
+$('#btn-guide').onclick = () => setGuide(!document.body.classList.contains('guide-open'));
+$('#guide-close').onclick = () => setGuide(false);
 $<HTMLSelectElement>('#home-select').onchange = (e) => {
   const h = HOMES.find((x) => x.id === (e.target as HTMLSelectElement).value)!;
   store.home = h;
@@ -721,14 +762,27 @@ $('#play').onclick = () => {
   if (!loaded) return;
   started = true;
   $('#start').classList.add('gone');
+  $('#start').setAttribute('inert', '');
   if (!OG) mascot.say(T().say[STATIONS[station].id]);
 };
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('guide-open')) return setGuide(false);
+  const tgt = e.target as HTMLElement;
+  if (tgt.closest('input, select, textarea, .guide') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'ArrowRight') goTo(station + 1);
   if (e.key === 'ArrowLeft') goTo(station - 1);
-  if (e.key === 'g') document.body.classList.toggle('guide-open');
+  if (e.key === 'g') setGuide(!document.body.classList.contains('guide-open'));
 });
+function onLayout() {
+  document.documentElement.style.setProperty('--dock-h', `${Math.round(window.innerHeight - $('.dock').getBoundingClientRect().top)}px`);
+}
+new ResizeObserver(() => {
+  onLayout();
+  applyViewOffset();
+  camera.updateProjectionMatrix();
+}).observe($('.dock'));
 window.addEventListener('resize', () => {
+  onLayout();
   camera.aspect = window.innerWidth / window.innerHeight;
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
@@ -745,8 +799,15 @@ function placeLabel(el: HTMLElement, world: THREE.Vector3, offsetPx = 0) {
   el.style.transform = `translate(-50%, -100%) translate(${(tmp.x * 0.5 + 0.5) * window.innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * window.innerHeight - offsetPx}px)`;
 }
 labels.addEventListener('click', (e) => {
-  const name = (e.target as HTMLElement).dataset.body;
-  if (name) visitBody(name);
+  const body = (e.target as HTMLElement).dataset.body;
+  if (body) visitBody(body);
+});
+labels.addEventListener('keydown', (e) => {
+  const body = (e.target as HTMLElement).dataset.body;
+  if (body && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    visitBody(body);
+  }
 });
 
 // ---------- phase inset ----------

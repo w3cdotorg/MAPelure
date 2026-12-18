@@ -226,6 +226,8 @@ export class SolarSystem {
 function makeLabel(layer: HTMLElement, name: string) {
   const el = document.createElement('div');
   el.className = 'label body-label';
+  el.setAttribute('role', 'button');
+  el.tabIndex = 0;
   el.dataset.body = name;
   layer.appendChild(el);
   return el;

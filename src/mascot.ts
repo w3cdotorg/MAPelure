@@ -40,17 +40,27 @@ export class Mascot {
   lang: Lang = 'fr';
   private last = '';
   private voices: SpeechSynthesisVoice[] = [];
+  pelu!: HTMLElement;
 
   constructor(container: HTMLElement) {
     this.root = document.createElement('div');
     this.root.className = 'mascot';
-    this.root.innerHTML = `<div class="pelu" role="button" tabindex="0">${SVG}</div><div class="bubble"></div>`;
+    this.root.innerHTML = `<div class="pelu" role="button" tabindex="0">${SVG}</div><div class="bubble" role="status" aria-live="polite"></div>`;
     container.appendChild(this.root);
     this.bubble = this.root.querySelector('.bubble')!;
     this.subtitle = document.createElement('div');
     this.subtitle.className = 'subtitle';
+    this.subtitle.setAttribute('role', 'status');
+    this.subtitle.setAttribute('aria-live', 'polite');
     container.appendChild(this.subtitle);
     const pelu = this.root.querySelector('.pelu') as HTMLElement;
+    this.pelu = pelu;
+    pelu.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pelu.click();
+      }
+    });
     pelu.addEventListener('click', () => {
       pelu.classList.remove('jump');
       void pelu.offsetWidth;
@@ -72,6 +82,7 @@ export class Mascot {
   setEnabled(on: boolean) {
     this.enabled = on;
     this.root.classList.toggle('hidden', !on);
+    this.root.toggleAttribute('inert', !on);
     if (!on) this.bubble.classList.remove('show');
   }
 
