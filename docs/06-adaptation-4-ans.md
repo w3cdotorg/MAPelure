@@ -1,7 +1,7 @@
-# 06 · Adaptation à un enfant de 4 ans ½
+# 06 · Adaptation aux enfants de 4–5 ans
 
-Décidé avec Clément le 18 déc. 2026 : enfant de 4 ans ½, usage surtout sur ordinateur
-(MacBook Air M2 / MacBook Pro M3 Pro), aussi sur iPad (M1). Mascotte souhaitée, désactivable.
+Public visé : enfants de 4–5 ans accompagnés d'un adulte. Usage surtout sur ordinateur portable récent,
+aussi sur tablette. Mascotte désactivable.
 
 ## Ce que ça change
 - **L'enfant ne lit pas.** Tout ce qui s'adresse à lui est dit à voix haute par la mascotte

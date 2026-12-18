@@ -11,7 +11,7 @@
 | Projections | **d3-geo + d3-geo-projection** | Calcul des positions 2D de chaque sommet pour chaque projection. |
 | Éphémérides | **astronomy-engine** | Positions réelles Soleil/Lune/planètes, phases, éclipses. |
 | Contrôles caméra | camera-controls (yomotsu) | Contrôles fluides souris/tactile, transitions programmables. |
-| i18n | **Bilingue FR/EN dès le départ** (exigence de Clément) : fichiers de contenu par langue, sélecteur de langue visible, langue détectée depuis le navigateur, URL `/fr/` et `/en/` | Tous les textes (enfant + Guide adulte) écrits dans les deux langues ; aucun texte dans les textures. |
+| i18n | **Bilingue FR/EN dès le départ** (exigence du projet) : fichiers de contenu par langue, sélecteur de langue visible, langue détectée depuis le navigateur, URL `/fr/` et `/en/` | Tous les textes (enfant + Guide adulte) écrits dans les deux langues ; aucun texte dans les textures. |
 | Hébergement | Statique (GitHub Pages / Netlify / Cloudflare Pages), PWA hors ligne pour la classe | |
 
 Alternatives écartées : Babylon.js (très bien mais moins d'exemples dans ce créneau), CesiumJS (trop lourd et orienté SIG), Unity WebGL (lourd, moins « web »).
