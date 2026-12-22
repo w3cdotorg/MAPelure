@@ -7,21 +7,16 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import countries from 'i18n-iso-countries';
-import frLocale from 'i18n-iso-countries/langs/fr.json';
-import enLocale from 'i18n-iso-countries/langs/en.json';
 import { geoContains } from 'd3-geo';
 
 import { Earth } from './earth';
 import { MoonSystem, SolarSystem, eqToScene } from './space';
 import { Mascot } from './mascot';
 import { gast, subSolar, sunRaDec, moonPhase } from './astro';
-import { STRINGS, HOMES, fmt, type Lang, type StationId } from './i18n';
+import { STRINGS, fmt, type Lang, type StationId } from './i18n';
+import { Homes, featureSpoken, countrySpoken, type Home } from './countries';
 import { Tweens, easeInOut } from './tween';
 import { ICON } from './icons';
-
-countries.registerLocale(frLocale);
-countries.registerLocale(enLocale);
 
 const STATIONS: { id: StationId; icon: string }[] = [
   { id: 'map', icon: '🗺️' },
@@ -65,12 +60,6 @@ const store = {
   },
   set voice(v: boolean) {
     localStorage.setItem('mapelure.voice', v ? 'on' : 'off');
-  },
-  get home() {
-    return HOMES.find((h) => h.id === localStorage.getItem('mapelure.home')) ?? HOMES[0];
-  },
-  set home(h: (typeof HOMES)[number]) {
-    localStorage.setItem('mapelure.home', h.id);
   },
 };
 
@@ -124,6 +113,23 @@ composer.addPass(new OutputPass());
 const earthDay = TEX('earth_day.jpg');
 const earth = new Earth(renderer, { day: earthDay, night: TEX('earth_night.jpg'), brc: TEX('earth_brc.jpg') });
 scene.add(earth.group);
+// Home: the country picked on the start screen (?home=be in the URL, then the saved choice, then a guess).
+const homes = new Homes(earth.countries);
+let home: Home = homes.get(homes.parse(params.get('home')) ?? homes.parse(localStorage.getItem('mapelure.home')) ?? homes.guess());
+function setHome(code: string) {
+  home = homes.get(code);
+  localStorage.setItem('mapelure.home', home.code);
+  earth.setHome(home.lat, home.lon);
+  for (const sel of document.querySelectorAll<HTMLSelectElement>('.home-select')) sel.value = home.code;
+}
+/** The home country as Pélu says it: "la France", "the Netherlands". */
+function homeSpoken() {
+  const c = earth.countryAt(home.lon, home.lat);
+  return c ? featureSpoken(c, lang) : countrySpoken(home.code, lang);
+}
+/** The line Pélu says when a station opens. */
+const stationLine = (id: StationId) => fmt(T().say[id], { home: homeSpoken().text });
+
 const moonSys = new MoonSystem(earthDay, TEX('moon.jpg'));
 scene.add(moonSys.sky);
 const labels = $('#labels');
@@ -414,9 +420,17 @@ function renderChrome() {
   name($('#next'), t.ui.next);
   $('.play-icon').innerHTML = ICON.play;
   $('#home-label').textContent = t.ui.homeSetting;
+  $('#start-home-label').textContent = t.ui.homeShort;
+  $('#start-home').setAttribute('aria-label', t.ui.homeSetting);
   $('#credits').textContent = t.ui.credits;
-  const sel = $<HTMLSelectElement>('#home-select');
-  sel.innerHTML = HOMES.map((h) => `<option value="${h.id}" ${h.id === store.home.id ? 'selected' : ''}>${h[lang]}</option>`).join('');
+  const options = homes
+    .list(lang)
+    .map((h) => `<option value="${h.code}">${h.name}</option>`)
+    .join('');
+  for (const sel of document.querySelectorAll<HTMLSelectElement>('.home-select')) {
+    sel.innerHTML = options;
+    sel.value = home.code;
+  }
   earthLabel.textContent = t.ui.earth;
   moonLabel.textContent = t.ui.moon;
   for (const b of solar.bodies) b.label.textContent = t.planets[b.name].name.replace(/^(le |la |the )/i, '').replace(/^./, (c) => c.toUpperCase());
@@ -504,7 +518,7 @@ function goTo(i: number, opts: { silent?: boolean } = {}) {
   renderActions();
   renderGuide();
   requestAnimationFrame(applyViewOffset);
-  if (!opts.silent && started) setTimeout(() => mascot.say(T().say[id]), swapSpace ? 600 : 200);
+  if (!opts.silent && started) setTimeout(() => mascot.say(stationLine(id)), swapSpace ? 600 : 200);
 }
 
 function enterStation(id: StationId, prev: StationId) {
@@ -566,23 +580,23 @@ function sunEq() {
 }
 
 const rotAnim = { r: 0 };
+/** The "Home" button: turn the Earth to the home country and show it. */
 function goHome() {
-  const h = store.home;
   rotAnim.r = viewRot;
-  let target = -THREE.MathUtils.degToRad(h.lon);
+  let target = -THREE.MathUtils.degToRad(home.lon);
   target = rotAnim.r + Math.atan2(Math.sin(target - rotAnim.r), Math.cos(target - rotAnim.r));
   tweens.to(rotAnim, { r: target }, 1400, easeInOut, () => (viewRot = rotAnim.r));
-  const c = earth.countryAt(h.lon, h.lat);
-  if (c) {
-    earth.select(c);
-    mascot.say(fmt(T().lines.home, { name: countryName(c) }));
-    confetti();
-  }
+  earth.select(earth.countryAt(home.lon, home.lat));
+  let line = fmt(T().lines.homeShow, { name: homeSpoken().text });
+  if (STATIONS[station].id === 'day') line += ' ' + (isDayAt(home.lat, home.lon) ? T().lines.homeDay : T().lines.homeNight);
+  mascot.say(line);
 }
 
-function countryName(c: { id?: string | number; properties: { name: string } }) {
-  const a2 = c.id != null ? countries.numericToAlpha2(String(c.id).padStart(3, '0')) : undefined;
-  return (a2 && countries.getName(a2, lang)) || c.properties.name;
+/** Is the Sun above the horizon at this place, at the simulated time? */
+function isDayAt(lat: number, lon: number) {
+  const ss = subSolar(simDate());
+  const r = THREE.MathUtils.degToRad;
+  return Math.sin(r(lat)) * Math.sin(r(ss.lat)) + Math.cos(r(lat)) * Math.cos(r(ss.lat)) * Math.cos(r(lon - ss.lon)) > 0;
 }
 
 let lastOceanTalk = 0;
@@ -616,11 +630,11 @@ function onTap(x: number, y: number) {
     return;
   }
   earth.select(c);
-  const h = store.home;
-  if (geoContains(c, [h.lon, h.lat])) {
-    mascot.say(fmt(T().lines.home, { name: countryName(c) }));
+  const said = featureSpoken(c, lang);
+  if (geoContains(c, [home.lon, home.lat])) {
+    mascot.say(fmt(said.plural ? T().lines.homePl : T().lines.home, { name: said.text }));
     confetti();
-  } else mascot.say(fmt(T().lines.itIs, { name: countryName(c) }), { quick: true });
+  } else mascot.say(fmt(said.plural ? T().lines.itIsPl : T().lines.itIs, { name: said.text }), { quick: true });
 }
 
 function visitBody(name: string) {
@@ -729,7 +743,7 @@ $('#btn-lang').onclick = () => {
   store.lang = lang;
   mascot.stop();
   renderChrome();
-  mascot.say(T().say[STATIONS[station].id]);
+  mascot.say(stationLine(STATIONS[station].id));
 };
 $('#btn-voice').onclick = () => {
   store.voice = !store.voice;
@@ -761,11 +775,7 @@ function setGuide(open: boolean) {
 }
 $('#btn-guide').onclick = () => setGuide(!document.body.classList.contains('guide-open'));
 $('#guide-close').onclick = () => setGuide(false);
-$<HTMLSelectElement>('#home-select').onchange = (e) => {
-  const h = HOMES.find((x) => x.id === (e.target as HTMLSelectElement).value)!;
-  store.home = h;
-  earth.setHome(h.lat, h.lon);
-};
+for (const sel of document.querySelectorAll<HTMLSelectElement>('.home-select')) sel.onchange = () => setHome(sel.value);
 document.querySelectorAll<HTMLButtonElement>('.start-lang button').forEach((b) => {
   b.classList.toggle('active', b.dataset.lang === lang);
   b.onclick = () => {
@@ -780,7 +790,7 @@ $('#play').onclick = () => {
   started = true;
   $('#start').classList.add('gone');
   $('#start').setAttribute('inert', '');
-  if (!OG) mascot.say(T().say[STATIONS[station].id]);
+  if (!OG) mascot.say(stationLine(STATIONS[station].id));
 };
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.classList.contains('guide-open')) return setGuide(false);
@@ -922,7 +932,7 @@ function frame(now: number) {
 mascot.voice = store.voice;
 mascot.showText = store.bubbles;
 mascot.setEnabled(store.mascot && !OG);
-earth.setHome(store.home.lat, store.home.lon);
+earth.setHome(home.lat, home.lon);
 solar.buildOrbits(simDate());
 $('#start-pelu').innerHTML = document.querySelector('.pelu')!.innerHTML;
 const hash = (OG ? 'day' : location.hash.slice(1)) as StationId;

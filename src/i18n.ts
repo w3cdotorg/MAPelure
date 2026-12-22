@@ -37,7 +37,7 @@ export const STRINGS: Record<Lang, Strings> = {
       sun: 'Les planètes',
     },
     say: {
-      map: "Coucou, moi c'est Pélu ! Voici la carte du monde. Touche un pays pour savoir son nom !",
+      map: "Coucou, moi c'est Pélu ! Voici la carte du monde. Touche un pays pour savoir son nom ! Tu trouves {home} ?",
       wrap: "Le monde n'est pas plat comme une feuille. Appuie sur le gros bouton, on va enrouler la carte !",
       day: "Regarde : le Soleil n'éclaire que la moitié de la Terre. D'un côté c'est le jour, de l'autre c'est la nuit.",
       moon: "Voici la Lune ! Elle tourne autour de la Terre. Combien de Terres on peut mettre jusqu'à la Lune ? Appuie sur le bouton !",
@@ -145,6 +145,7 @@ export const STRINGS: Record<Lang, Strings> = {
       readable: 'Taille lisible',
       now: 'Maintenant',
       homeSetting: 'Où habitez-vous ?',
+      homeShort: 'Notre pays',
       close: 'Fermer',
       speedPause: 'Pause',
       speedReal: 'Temps réel',
@@ -161,7 +162,12 @@ export const STRINGS: Record<Lang, Strings> = {
     },
     lines: {
       itIs: "C'est {name} !",
+      itIsPl: 'Ce sont {name} !',
       home: "Bravo ! C'est {name}, c'est là qu'on habite !",
+      homePl: "Bravo ! Ce sont {name}, c'est là qu'on habite !",
+      homeShow: "Voilà {name} : c'est là qu'on habite !",
+      homeDay: 'Chez nous, en ce moment, il fait jour.',
+      homeNight: 'Chez nous, en ce moment, il fait nuit.',
       ocean: "Ça, c'est la mer. Il y a beaucoup plus de mer que de terre !",
       wrapped: 'Et voilà ! La carte est devenue une boule : la Terre !',
       unwrapped: 'Hop, on remet la carte à plat.',
@@ -200,7 +206,7 @@ export const STRINGS: Record<Lang, Strings> = {
       sun: 'The planets',
     },
     say: {
-      map: "Hi, I'm Peelu! This is the map of the world. Touch a country to hear its name!",
+      map: "Hi, I'm Peelu! This is the map of the world. Touch a country to hear its name! Can you find {home}?",
       wrap: "The world isn't flat like a sheet of paper. Press the big button and we'll roll up the map!",
       day: 'Look: the Sun only lights half of the Earth. On one side it is day, on the other side it is night.',
       moon: 'Here is the Moon! It goes around the Earth. How many Earths fit between us and the Moon? Press the button!',
@@ -296,6 +302,7 @@ export const STRINGS: Record<Lang, Strings> = {
       readable: 'Readable size',
       now: 'Now',
       homeSetting: 'Where do you live?',
+      homeShort: 'Our country',
       close: 'Close',
       speedPause: 'Pause',
       speedReal: 'Real time',
@@ -312,7 +319,12 @@ export const STRINGS: Record<Lang, Strings> = {
     },
     lines: {
       itIs: "It's {name}!",
+      itIsPl: "It's {name}!",
       home: "Well done! It's {name}, that's where we live!",
+      homePl: "Well done! It's {name}, that's where we live!",
+      homeShow: "Here is {name}: that's where we live!",
+      homeDay: 'At home, right now, it is daytime.',
+      homeNight: 'At home, right now, it is night-time.',
       ocean: "That's the sea. There is much more sea than land!",
       wrapped: 'Ta-da! The map became a ball: the Earth!',
       unwrapped: 'Back to a flat map.',
@@ -341,16 +353,6 @@ export const STRINGS: Record<Lang, Strings> = {
     phases: ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'],
   },
 };
-
-export const HOMES = [
-  { id: 'paris', fr: 'Paris', en: 'Paris', lat: 48.8566, lon: 2.3522 },
-  { id: 'brussels', fr: 'Bruxelles', en: 'Brussels', lat: 50.8503, lon: 4.3517 },
-  { id: 'lyon', fr: 'Lyon', en: 'Lyon', lat: 45.764, lon: 4.8357 },
-  { id: 'geneva', fr: 'Genève', en: 'Geneva', lat: 46.2044, lon: 6.1432 },
-  { id: 'montreal', fr: 'Montréal', en: 'Montreal', lat: 45.5019, lon: -73.5674 },
-  { id: 'london', fr: 'Londres', en: 'London', lat: 51.5072, lon: -0.1276 },
-  { id: 'newyork', fr: 'New York', en: 'New York', lat: 40.7128, lon: -74.006 },
-];
 
 export function fmt(s: string, vars: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
