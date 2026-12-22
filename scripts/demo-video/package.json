@@ -1,0 +1,13 @@
+{
+  "name": "mapelure-demo-video",
+  "private": true,
+  "type": "module",
+  "description": "Records the demo video of MAPelure (see record.mjs)",
+  "scripts": {
+    "fr": "node record.mjs --lang fr",
+    "en": "node record.mjs --lang en"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}
