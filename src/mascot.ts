@@ -91,10 +91,17 @@ export class Mascot {
     if (!on) this.bubble.classList.remove('show');
   }
 
+  /** A voice in the right language, with the accent of the browser's region when the device has one. */
   private pickVoice(): SpeechSynthesisVoice | undefined {
-    const want = this.lang === 'fr' ? 'fr' : 'en';
-    const fav = this.lang === 'fr' ? ['Amélie', 'Audrey', 'Aurélie', 'Thomas', 'Google français'] : ['Samantha', 'Karen', 'Daniel', 'Google US English'];
-    const list = this.voices.filter((v) => v.lang.toLowerCase().startsWith(want));
+    const tag = (v: string) => v.toLowerCase().replace('_', '-');
+    const all = this.voices.filter((v) => tag(v.lang).startsWith(this.lang));
+    // "fr-BE" or "en-GB" from the browser settings; plain "fr" or "en" count as France and the United States.
+    const mine = (navigator.languages ?? [navigator.language]).map(tag).find((l) => l.startsWith(this.lang)) ?? this.lang;
+    const usual = this.lang === 'fr' ? 'fr-fr' : 'en-us';
+    const from = (region: string) => all.filter((v) => tag(v.lang) === region);
+    // The region's own voice, else the most common accent (a Belgian device has no Belgian voice), else any.
+    const list = [from(mine.includes('-') ? mine : usual), from(usual), all].find((l) => l.length) ?? [];
+    const fav = this.lang === 'fr' ? ['Audrey', 'Aurélie', 'Amélie', 'Thomas', 'Google français'] : ['Samantha', 'Karen', 'Daniel', 'Google US English', 'Google UK English'];
     for (const f of fav) {
       const v = list.find((x) => x.name.includes(f));
       if (v) return v;
@@ -127,7 +134,10 @@ export class Mascot {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = this.lang === 'fr' ? 'fr-FR' : 'en-US';
     const v = this.pickVoice();
-    if (v) u.voice = v;
+    if (v) {
+      u.voice = v;
+      u.lang = v.lang.replace('_', '-');
+    }
     u.rate = opts.quick ? 1.15 : 0.95;
     u.pitch = 1.15;
     u.onstart = () => this.root.classList.add('talking');

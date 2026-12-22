@@ -14,18 +14,18 @@ the Moon and the solar system. Real sunlight for today, real Moon and planet pos
 Earth-Moon scale, and why flat maps distort.
 
 ## Démo / Demo
-[![Démo de MAPelure : on trouve son pays, la carte s'enroule en globe, on compte les Terres jusqu'à la Lune, on visite Saturne](docs/media/demo-fr.gif)](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-fr.mp4)
+[![Démo de MAPelure : on trouve son pays, on touche le Luxembourg à la loupe, la carte s'enroule en globe, on compte les Terres jusqu'à la Lune, on visite Saturne](docs/media/demo-fr.gif)](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-fr.mp4)
 
-🎬 La visite complète en vidéo, avec la voix de Pélu (1 min 40) : [en français](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-fr.mp4) · [in English](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-en.mp4)
+🎬 La visite complète en vidéo, avec la voix de Pélu (2 min) : [en français](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-fr.mp4) · [in English](https://w3cdotorg.github.io/MAPelure/media/mapelure-demo-en.mp4)
 
 ## Les 5 étapes / The 5 stations
 Sur l'écran d'accueil, on choisit **son pays** (« Notre pays ») : Pélu demande ensuite à l'enfant de le retrouver sur la carte.
 
-1. 🗺️ **La carte** : toucher un pays pour entendre son nom, retrouver le sien, « ronds » de Tissot, carte Mercator.
+1. 🗺️ **La carte** : toucher un pays pour entendre son nom, retrouver le sien, la loupe pour les petits pays, « ronds » de Tissot, carte Mercator.
 2. 🍊 **On enroule** : la carte s'enroule en cylindre puis en globe (et se déroule) ; bouton Photo pour la vraie Terre vue de l'espace.
-3. 🌍 **Jour et nuit** : la vraie Terre, la vraie limite jour/nuit à l'instant présent, les lumières des villes la nuit, accélération du temps, « Chez nous » pour savoir s'il fait jour ou nuit à la maison.
-4. 🌙 **La Lune** : à la vraie échelle et à sa vraie place, « Combien de Terres jusqu'à la Lune ? », phase du jour.
-5. ☀️ **Les planètes** : positions réelles, toucher une planète pour y aller, bouton « Vraie taille ».
+3. 🌍 **Jour et nuit** : la vraie Terre, la vraie limite jour/nuit à l'instant présent, les lumières des villes la nuit, accélération du temps, « Chez nous » pour savoir s'il fait jour ou nuit à la maison, la loupe.
+4. 🌙 **La Lune** : à la vraie échelle et à sa vraie place, « Combien de Terres jusqu'à la Lune ? », phase du jour, « Voir la Lune » pour s'en approcher.
+5. ☀️ **Les planètes** : positions réelles, toucher une planète (ou son rond dans la rangée du bas) pour y aller, « Tout voir » pour revenir, bouton « Vraie taille ».
 
 Pélu, la mascotte, parle à l'enfant (synthèse vocale). Le **Guide adulte** (📖, ou touche `g`)
 donne pour chaque étape l'idée, les chiffres, les questions à poser et l'idée reçue à éviter.
@@ -62,7 +62,7 @@ npm run build && npx vite preview --port 4173   # dans un premier terminal
 cd scripts/demo-video && npm install && npx playwright install chromium
 node record.mjs --lang fr && node record.mjs --lang en   # → scripts/demo-video/out/
 ```
-Il faut ffmpeg. L'aperçu animé du README est un montage de quatre passages de la vidéo française.
+Il faut ffmpeg. L'aperçu animé du README est un montage de six passages de la vidéo française.
 
 ## Déploiement
 Chaque push sur `main` publie le site sur GitHub Pages (`.github/workflows/deploy.yml`).

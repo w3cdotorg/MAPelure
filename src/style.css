@@ -83,6 +83,26 @@ body[data-station='day'] .timebar, body[data-station='moon'] .timebar, body[data
 .stop.active .stop-name { max-width: 180px; opacity: 1; }
 .stop + .stop::before { content: ''; position: absolute; left: -6px; top: 50%; width: 8px; height: 2px; background: rgba(255, 255, 255, 0.18); border-radius: 2px; }
 
+/* ---------- planets: one disc per body, to fly there ---------- */
+.planets { display: none; align-items: center; gap: 2px; padding: 4px 8px; max-width: calc(100vw - 16px); }
+body[data-station='sun'] .planets { display: flex; }
+.planet { display: flex; align-items: center; justify-content: center; gap: 0; height: 46px; min-width: 44px; padding: 0 4px; border-radius: 99px; transition: background 0.2s, padding 0.2s; }
+.planet:hover { background: rgba(255, 255, 255, 0.1); }
+.planet-dot { position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--c1), var(--c2)); }
+.planet-name { font-family: var(--kid); font-weight: 600; font-size: 15px; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 0.3s, opacity 0.3s; }
+.planet.active { gap: 8px; padding: 0 14px 0 8px; background: linear-gradient(140deg, var(--orange-2), var(--orange)); color: #2a1300; }
+.planet.active .planet-name { max-width: 120px; opacity: 1; }
+.planet[data-body='Sun'] { --s: 34px; --c1: #fff3b0; --c2: #ff8a1f; }
+.planet[data-body='Mercury'] { --s: 11px; --c1: #d6d0c8; --c2: #86807a; }
+.planet[data-body='Venus'] { --s: 16px; --c1: #f8e6b8; --c2: #d6a55a; }
+.planet[data-body='Earth'] { --s: 17px; --c1: #8fd0ff; --c2: #1d5fc0; }
+.planet[data-body='Mars'] { --s: 13px; --c1: #f39a6c; --c2: #b3432a; }
+.planet[data-body='Jupiter'] { --s: 30px; --c1: #f3d8b0; --c2: #bd875a; }
+.planet[data-body='Saturn'] { --s: 25px; --c1: #f5e6ba; --c2: #c9aa72; margin: 0 5px; }
+.planet[data-body='Saturn'] .planet-dot::after { content: ''; position: absolute; left: -32%; right: -32%; top: 36%; height: 28%; border: 2px solid #e2d2a6; border-radius: 50%; transform: rotate(-16deg); }
+.planet[data-body='Uranus'] { --s: 21px; --c1: #d2f6f4; --c2: #79c4d2; }
+.planet[data-body='Neptune'] { --s: 20px; --c1: #86a6ff; --c2: #2d4bc8; }
+
 /* ---------- moon extras ---------- */
 .phase { position: fixed; right: 22px; top: 86px; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px 12px; z-index: 4; }
 body[data-station='moon'] .phase { display: flex; }
@@ -216,6 +236,12 @@ body[data-station='moon'] .phase { display: flex; }
   .stop-icon { width: 42px; height: 42px; font-size: 24px; }
   .stop + .stop::before { display: none; }
   .actions { gap: 8px; min-height: 52px; }
+  .planets { padding: 3px 4px; gap: 0; }
+  .planet { height: 40px; min-width: 35px; padding: 0 2px; }
+  .planet.active { padding: 0 2px; gap: 0; background: rgba(255, 255, 255, 0.22); }
+  .planet.active .planet-name { display: none; }
+  .planet[data-body='Saturn'] { margin: 0 3px; }
+  .planet-dot { transform: scale(0.85); }
   .start h1 { font-size: 54px; }
   .start p { font-size: 18px; }
   .start-pelu { width: 130px; height: 140px; }
@@ -239,6 +265,8 @@ body[data-station='moon'] .phase { display: flex; }
   .action .action-name { display: none; }
   .action-icon, .action.big .action-icon { font-size: 26px; }
   .wrap-slider { display: none; }
+  .planets { padding: 2px 6px; }
+  .planet { height: 36px; min-width: 36px; }
   .phase { top: 56px; bottom: auto; right: max(10px, env(safe-area-inset-right)); left: auto; }
   .phase canvas { width: 56px; height: 56px; }
   .counter { top: 56px; font-size: 56px; }

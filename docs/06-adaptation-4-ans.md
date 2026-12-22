@@ -10,7 +10,7 @@ aussi sur tablette. Mascotte désactivable.
 - **Une action = un gros bouton.** Pas de curseurs fins pour l'enfant (sauf le curseur
   « enrouler », volontairement gros et ludique).
 - **Compter, toucher, faire bouger** : toucher un pays pour entendre son nom, compter les Terres
-  jusqu'à la Lune (29 ou 30 selon la distance réelle du jour), enrouler la carte.
+  jusqu'à la Lune (de 27 à 31 selon la distance réelle du jour), enrouler la carte.
 - **Les notions abstraites passent dans le Guide adulte** : Mercator, Ératosthène, saisons,
   phases, échelles. L'adulte choisit ce qu'il raconte.
 - **On ne ment pas sur l'échelle** : la scène Terre-Lune est toujours à la vraie échelle ; le
