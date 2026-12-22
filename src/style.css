@@ -150,7 +150,10 @@ body[data-station='moon'] .phase { display: flex; }
 .loaded .play-icon { background: linear-gradient(140deg, var(--orange-2), var(--orange)); color: #2a1300; box-shadow: 0 10px 40px rgba(255, 138, 31, 0.55); animation: pulse 1.8s infinite; }
 .loaded .play .ring { opacity: 0; transition: opacity 0.4s; }
 @keyframes pulse { 50% { box-shadow: 0 10px 40px rgba(255, 138, 31, 0.55), 0 0 0 16px rgba(255, 138, 31, 0.1); } }
-.start-lang { margin-top: 30px; display: inline-flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
+.start-opts { margin-top: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.start-home { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 5px 0 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); font-size: 15px; font-weight: 600; color: var(--muted); }
+.start-home select { height: 34px; max-width: 210px; padding: 0 30px 0 13px; border: 0; border-radius: 99px; font: inherit; color: #161a33; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23161a33' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center / 14px; appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.start-lang { display: inline-flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
 .start-lang button { padding: 9px 18px; border-radius: 99px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .start-lang button.active { background: #fff; color: #161a33; }
 
@@ -249,7 +252,7 @@ body[data-station='moon'] .phase { display: flex; }
   .play { margin: 0; width: 96px; height: 96px; }
   .play .ring { width: 96px; height: 96px; }
   .play-icon { width: 78px; height: 78px; }
-  .start-lang { margin-top: 14px; justify-self: start; }
+  .start-opts { margin-top: 14px; justify-content: flex-start; }
 }
 @media (max-width: 370px) {
   .nav-arrow { display: none; }

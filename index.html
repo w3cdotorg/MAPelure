@@ -63,7 +63,7 @@
       <button class="close" id="guide-close"></button>
       <div id="guide-body"></div>
       <div class="guide-settings">
-        <label><span id="home-label"></span> <select id="home-select"></select></label>
+        <label><span id="home-label"></span> <select id="home-select" class="home-select"></select></label>
       </div>
       <p class="credits" id="credits"></p>
     </aside>
@@ -77,9 +77,16 @@
           <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="56" /><circle id="ring-fg" cx="60" cy="60" r="56" /></svg>
           <span class="play-icon"></span>
         </button>
-        <div class="start-lang" role="group" aria-label="Langue / Language">
-          <button data-lang="fr" lang="fr">Français</button>
-          <button data-lang="en" lang="en">English</button>
+        <div class="start-opts">
+          <label class="start-home">
+            <span aria-hidden="true">🏠</span>
+            <span id="start-home-label"></span>
+            <select id="start-home" class="home-select"></select>
+          </label>
+          <div class="start-lang" role="group" aria-label="Langue / Language">
+            <button data-lang="fr" lang="fr">Français</button>
+            <button data-lang="en" lang="en">English</button>
+          </div>
         </div>
       </div>
     </div>
