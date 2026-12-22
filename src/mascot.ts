@@ -104,14 +104,16 @@ export class Mascot {
 
   say(text: string, opts: { quick?: boolean } = {}) {
     this.last = text;
+    // French puts a space before ! ? : ; — keep the mark on the same line as its word.
+    const shown = text.replace(/ ([!?:;])/g, '\u202f$1');
     if (!this.showText) {
       this.hideText();
     } else if (this.enabled) {
-      this.bubble.textContent = text;
+      this.bubble.textContent = shown;
       this.bubble.classList.add('show');
       this.subtitle.classList.remove('show');
     } else {
-      this.subtitle.textContent = text;
+      this.subtitle.textContent = shown;
       this.subtitle.classList.add('show');
     }
     clearTimeout((this as any)._hide);
