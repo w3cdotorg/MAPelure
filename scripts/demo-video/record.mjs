@@ -47,12 +47,12 @@ const TAKE = {
     timezone: 'Europe/Brussels', // the site first guesses Belgium, then we pick France by hand
     start: '2026-12-22T10:30:00+01:00',
     home: 'FR',
-    voice: 'Amélie',
+    voice: 'Thomas', // what the site picks on a Mac set to French (France)
     taps: [
       [-52, -10], // Brazil
-      [134, -25], // Australia
       [2.5, 46.6], // France: home
     ],
+    small: [6.1, 49.75], // Luxembourg, touched through the magnifier
     planet: 'Saturn',
     url: 'w3cdotorg.github.io/MAPelure',
   },
@@ -63,10 +63,11 @@ const TAKE = {
     home: 'US',
     voice: 'Samantha',
     taps: [
-      [-52, -10],
-      [134, -25],
+      [-52, -10], // Brazil
       [-99, 40], // the United States: home
+      [12.5, 42.8], // Italy
     ],
+    small: [6.1, 49.75], // Luxembourg, touched through the magnifier
     planet: 'Saturn',
     url: 'w3cdotorg.github.io/MAPelure',
   },
@@ -277,9 +278,9 @@ async function until(test, max = 20000) {
   for (const end = now() + max; now() < end && !(await page.evaluate(test)); ) await tick();
 }
 /** Screen position of a place on the flat map (same maths as flatCamera() in main.ts). */
-function onMap(lon, lat) {
+function onMap(lon, lat, zoom = 1, centre = [0, 0]) {
   return page.evaluate(
-    ([lon, lat]) => {
+    ([lon, lat, zoom, centre]) => {
       const W = innerWidth;
       const H = innerHeight;
       const top = document.querySelector('.top').getBoundingClientRect().bottom + 12;
@@ -287,11 +288,11 @@ function onMap(lon, lat) {
       const frac = Math.max(0.35, (H - top - bottom) / H);
       const TAN = Math.tan(Math.PI / 8);
       const z = Math.max(((Math.PI / 2) * 1.08) / (TAN * frac), (Math.PI * 1.12) / (TAN * (W / H)));
-      const px = H / (2 * z * TAN);
+      const px = (H / (2 * z * TAN)) * zoom;
       const rad = Math.PI / 180;
-      return [W / 2 + lon * rad * px, H / 2 - (bottom - top) / 2 - lat * rad * px];
+      return [W / 2 + (lon - centre[0]) * rad * px, H / 2 - (bottom - top) / 2 - (lat - centre[1]) * rad * px];
     },
-    [lon, lat],
+    [lon, lat, zoom, centre],
   );
 }
 const action = (i) => `#actions .action:nth-of-type(${i})`;
@@ -310,7 +311,7 @@ async function visit() {
   await wait(1300);
   await click('#play', 700, 0);
 
-  // 1 · The map: touch countries, find home, the circles.
+  // 1 · The map: touch countries, find home, a small country through the magnifier, the circles.
   await listen();
   for (const [lon, lat] of TAKE.taps) {
     const [x, y] = await onMap(lon, lat);
@@ -319,8 +320,17 @@ async function visit() {
     await moveTo(x + 46, y + 40, 350); // step aside so the country shows
     await listen(6000, 250);
   }
-  await wait(600);
-  await click(action(2)); // circles
+  await click(action(2), 700, 0); // magnifier: it zooms on the country just touched
+  await wait(1700);
+  {
+    const [x, y] = await onMap(...TAKE.small, 4, TAKE.taps.at(-1));
+    await moveTo(x, y, 700);
+    await press();
+    await moveTo(x + 60, y + 50, 350);
+    await listen(6000, 500);
+  }
+  await click(action(2), 600, 1300); // back to the whole map
+  await click(action(3)); // circles
   await listen();
 
   // 2 · Roll the map up into a globe.
@@ -344,7 +354,7 @@ async function visit() {
   await click(action(1));
   await listen();
   await click('#speeds .speed:nth-of-type(3)', 700, 0); // one hour per second
-  await wait(5500);
+  await wait(4500);
   await click('#speeds .speed.now', 500, 300);
 
   // 4 · The Moon, true to scale: count the Earths.
@@ -352,14 +362,19 @@ async function visit() {
   await listen();
   await click(action(1), 600, 0);
   await until(() => !!document.querySelector('.confetti')); // the count is over
+  await listen(8000, 700);
+  await click(action(2), 600, 0); // the Moon from close by
+  await wait(2300);
   await listen(8000, 900);
 
-  // 5 · The planets: visit one, then the true scale.
+  // 5 · The planets: visit one from the row of discs, come back, then the true scale.
   await click(stop(5));
   await listen();
-  await click(`.body-label[data-body="${TAKE.planet}"]`, 800, 0);
+  await click(`#planets .planet[data-body="${TAKE.planet}"]`, 800, 0);
   await wait(2400);
-  await listen(8000, 600);
+  await listen(8000, 700);
+  await click(action(2), 600, 0); // see everything again
+  await wait(2500);
   await click(action(1), 700, 0);
   await wait(3300);
   await listen(9000, 500);

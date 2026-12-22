@@ -5,7 +5,7 @@
 // drawn on it (countries, circles) is distorted exactly like the map itself.
 
 import * as THREE from 'three';
-import { geoEquirectangular, geoPath, geoCircle, geoGraticule10, geoContains } from 'd3-geo';
+import { geoEquirectangular, geoPath, geoCircle, geoGraticule10, geoContains, geoArea, geoCentroid } from 'd3-geo';
 import { feature, neighbors } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
@@ -268,6 +268,17 @@ export class Earth {
       ctx.lineWidth = 8;
       ctx.strokeStyle = '#ff7a00';
       ctx.stroke();
+      // A small country is only a few pixels wide on the whole map: circle it so the child sees where it is.
+      if (geoArea(this.selected) < 0.004) {
+        ctx.beginPath();
+        path(geoCircle().center(geoCentroid(this.selected)).radius(4).precision(2)());
+        ctx.lineWidth = 16;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#ff7a00';
+        ctx.stroke();
+      }
     }
 
     // Tissot indicatrices: real circles of equal size (radius 6°) on the sphere.

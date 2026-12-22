@@ -9,7 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { geoContains } from 'd3-geo';
 
-import { Earth } from './earth';
+import { Earth, MERC_MAX_LAT } from './earth';
 import { MoonSystem, SolarSystem, eqToScene } from './space';
 import { Mascot } from './mascot';
 import { gast, subSolar, sunRaDec, moonPhase } from './astro';
@@ -151,7 +151,10 @@ scene.add(solar.group);
 const earthLabel = document.createElement('div');
 earthLabel.className = 'label';
 const moonLabel = document.createElement('div');
-moonLabel.className = 'label';
+moonLabel.className = 'label body-label';
+moonLabel.setAttribute('role', 'button');
+moonLabel.tabIndex = 0;
+moonLabel.dataset.moon = '1';
 labels.append(earthLabel, moonLabel);
 
 const mascot = new Mascot(document.body);
@@ -184,6 +187,11 @@ let following: string | null = null;
 let started = false;
 let counting = false;
 let photoChoice = 0; // drawn (0) or photo (1) on the map stations
+let zoomed = false; // the magnifier of the map and day/night steps
+let panY = 0; // flat map, zoomed in: how far above the equator the camera looks
+let lastTap: { lon: number; lat: number } | null = null; // where the selected country was touched
+let moonZoom = false; // close-up on the Moon
+let visiting: string | null = null; // the planet (or the Sun) we flew to
 
 // ---------- safe area: keep the 3D subject away from the UI ----------
 function safe() {
@@ -279,6 +287,7 @@ function actionsFor(id: StationId): Action[] {
     label: t.ui.mercator,
     on: () => earth.state.merc > 0.5 && earth.state.wrap < 0.5,
     run: () => {
+      resetZoom();
       // On the globe there is no projection: the school map only exists flat, so unroll into it.
       if (earth.state.wrap > 0.02) {
         tweens.to(earth.state, { merc: 1 }, 1600);
@@ -304,9 +313,10 @@ function actionsFor(id: StationId): Action[] {
       renderActions();
     },
   };
+  const zoomA: Action = { icon: '🔍', label: t.ui.zoom, on: () => zoomed, run: toggleZoom };
   switch (id) {
     case 'map':
-      return [homeA, tissotA, mercA, photoA];
+      return [homeA, zoomA, tissotA, mercA, photoA];
     case 'wrap':
       return [
         {
@@ -320,9 +330,12 @@ function actionsFor(id: StationId): Action[] {
         photoA,
       ];
     case 'day':
-      return [homeA];
+      return [homeA, zoomA];
     case 'moon':
-      return [{ icon: '🔢', label: t.ui.count, big: true, run: countEarths }];
+      return [
+        { icon: '🔢', label: t.ui.count, big: true, run: countEarths },
+        { icon: moonZoom ? '🌍' : '🔭', label: moonZoom ? t.ui.moonBack : t.ui.moonZoom, run: () => setMoonZoom(!moonZoom) },
+      ];
     case 'sun':
       return [
         {
@@ -332,6 +345,7 @@ function actionsFor(id: StationId): Action[] {
           on: () => solar.trueScale > 0.5,
           run: toggleTrueScale,
         },
+        ...(visiting ? [{ icon: '🔭', label: t.ui.overview, run: overview }] : []),
       ];
   }
 }
@@ -363,12 +377,36 @@ function renderActions() {
     r.className = 'wrap-slider';
     r.setAttribute('aria-label', T().ui.wrapSlider);
     r.oninput = () => {
+      resetZoom();
       tweens.cancel(earth.state);
       earth.state.wrap = Number(r.value);
       updateWrapCamera();
     };
     r.onchange = () => renderActions();
     el.appendChild(r);
+  }
+}
+
+/** "Saturne", "Sun": the name of a body without its article. */
+const bodyLabel = (body: string) =>
+  T()
+    .planets[body].name.replace(/^(le |la |the )/i, '')
+    .replace(/^./, (c) => c.toUpperCase());
+
+/** The row of discs under the solar system: one press flies to a planet, however small it is on screen. */
+function buildPlanets() {
+  const el = $('#planets');
+  el.innerHTML = '';
+  el.setAttribute('aria-label', T().ui.planetsNav);
+  for (const b of solar.bodies) {
+    const btn = document.createElement('button');
+    btn.className = 'planet' + (visiting === b.name ? ' active' : '');
+    btn.dataset.body = b.name;
+    btn.innerHTML = `<span class="planet-dot" aria-hidden="true"></span><span class="planet-name">${bodyLabel(b.name)}</span>`;
+    name(btn, bodyLabel(b.name));
+    btn.setAttribute('aria-pressed', String(visiting === b.name));
+    btn.onclick = () => visitBody(b.name);
+    el.appendChild(btn);
   }
 }
 
@@ -433,9 +471,11 @@ function renderChrome() {
   }
   earthLabel.textContent = t.ui.earth;
   moonLabel.textContent = t.ui.moon;
-  for (const b of solar.bodies) b.label.textContent = t.planets[b.name].name.replace(/^(le |la |the )/i, '').replace(/^./, (c) => c.toUpperCase());
+  for (const b of solar.bodies) b.label.textContent = bodyLabel(b.name);
+  labelSize.clear();
   mascot.lang = lang;
   buildStationButtons();
+  buildPlanets();
   buildSpeeds();
   renderActions();
   renderGuide();
@@ -472,8 +512,12 @@ function updateWrapCamera() {
 }
 
 function setWrap(to: number, speak: boolean, driveCamera = true) {
-  tweens.to(earth.state, { wrap: to }, 2600, easeInOut, driveCamera ? updateWrapCamera : undefined, () => renderActions());
-  if (speak) mascot.say(to ? T().lines.wrapped : T().lines.unwrapped);
+  resetZoom();
+  tweens.to(earth.state, { wrap: to }, 2600, easeInOut, driveCamera ? updateWrapCamera : undefined, () => {
+    renderActions();
+    if (speak && to) mascot.say(T().lines.wrapped); // "it became a ball": said once it really is one
+  });
+  if (speak && !to) mascot.say(T().lines.unwrapped);
   renderActions();
 }
 
@@ -495,10 +539,15 @@ function goTo(i: number, opts: { silent?: boolean } = {}) {
   const id = STATIONS[i].id;
   if (!OG) history.replaceState(null, '', location.search + '#' + id);
   following = null;
+  visiting = null;
+  moonZoom = false;
+  resetZoom();
+  if (counting) resumeTime();
   counting = false;
   moonSys.clearGhosts();
   $('#counter').classList.remove('show');
   earth.select(null);
+  lastTap = null;
 
   const swapSpace = (prev === 'sun') !== (id === 'sun');
   const apply = () => enterStation(id, prev);
@@ -515,6 +564,7 @@ function goTo(i: number, opts: { silent?: boolean } = {}) {
   $<HTMLButtonElement>('#prev').disabled = i === 0;
   $<HTMLButtonElement>('#next').disabled = i === STATIONS.length - 1;
   buildStationButtons();
+  buildPlanets();
   renderActions();
   renderGuide();
   requestAnimationFrame(applyViewOffset);
@@ -580,12 +630,85 @@ function sunEq() {
 }
 
 const rotAnim = { r: 0 };
+/** Turns the map or the globe so that this longitude faces us, the short way round. */
+function turnTo(lonDeg: number, ms = 1400) {
+  rotAnim.r = viewRot;
+  let target = -THREE.MathUtils.degToRad(lonDeg);
+  target = rotAnim.r + Math.atan2(Math.sin(target - rotAnim.r), Math.cos(target - rotAnim.r));
+  tweens.to(rotAnim, { r: target }, ms, easeInOut, () => (viewRot = rotAnim.r));
+}
+
+// ---------- magnifier: the whole world is too small to touch Belgium or Luxembourg ----------
+const ZOOM = 4;
+/** Height of a latitude on the flat map (plain or school map). */
+function flatY(latDeg: number) {
+  const lat = THREE.MathUtils.degToRad(latDeg);
+  if (earth.state.merc <= 0.5) return lat;
+  return Math.log(Math.tan(Math.PI / 4 + THREE.MathUtils.clamp(lat, -MERC_MAX_LAT, MERC_MAX_LAT) / 2));
+}
+/** How far the zoomed camera may go up or down before showing what is beyond the map. */
+function panRoom(z: number) {
+  return Math.max(0, (earth.state.merc > 0.5 ? 2.36 : Math.PI / 2) - z * TAN * safe().frac);
+}
+function zoomTo(lonDeg: number, latDeg: number) {
+  turnTo(lonDeg, 1200);
+  if (earth.state.wrap < 0.5) {
+    const z = flatCamera().z / ZOOM;
+    panY = THREE.MathUtils.clamp(flatY(latDeg), -panRoom(z), panRoom(z));
+    cameraFly(new THREE.Vector3(0, panY, z), new THREE.Vector3(0, panY, 0), 1200);
+  } else {
+    pitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(latDeg), -1.1, 1.1);
+    const d = 1 + (globeCamera().length() - 1) / ZOOM;
+    cameraFly(new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d), new THREE.Vector3(), 1200);
+  }
+}
+function toggleZoom() {
+  const w = earth.state.wrap;
+  if (w > 0.02 && w < 0.98) return; // not while the map is rolling
+  zoomed = !zoomed;
+  if (zoomed) {
+    const f = lastTap ?? home; // the country just touched, or home
+    zoomTo(f.lon, f.lat);
+    mascot.say(T().lines.zoomOn, { quick: true });
+  } else {
+    panY = 0;
+    pitch = 0.25;
+    cameraFly(w < 0.5 ? flatCamera() : globeCamera(), new THREE.Vector3(), 1000);
+  }
+  renderActions();
+}
+/** Forgets the magnifier without moving: whoever calls this sends the camera somewhere else anyway. */
+function resetZoom() {
+  zoomed = false;
+  panY = 0;
+}
+
+// ---------- the Moon from close by ----------
+function moonCloseCamera() {
+  const mp = moonSys.moon.getWorldPosition(new THREE.Vector3());
+  const d = ((1737.4 / 6371) * 1.9) / (TAN * safe().frac);
+  // Seen from the Earth's side, so the lit part is the phase we see in the sky tonight.
+  const dir = mp.clone().normalize().multiplyScalar(-1).add(new THREE.Vector3(0, 0.12, 0)).normalize();
+  return { pos: mp.clone().add(dir.multiplyScalar(d)), target: mp };
+}
+function setMoonZoom(on: boolean) {
+  if (counting) return;
+  moonZoom = on;
+  moonSys.clearGhosts(); // the row of Earths would stand between us and the Moon
+  $('#counter').classList.remove('show');
+  if (speed > 1) resumeTime(); // at full speed the Moon would run away during the flight
+  prevFollow.set(0, 0, 0);
+  const c = on ? moonCloseCamera() : moonCamera();
+  cameraFly(c.pos, c.target, 2200);
+  if (on) mascot.say(T().lines.moonTap);
+  renderActions();
+}
+
 /** The "Home" button: turn the Earth to the home country and show it. */
 function goHome() {
-  rotAnim.r = viewRot;
-  let target = -THREE.MathUtils.degToRad(home.lon);
-  target = rotAnim.r + Math.atan2(Math.sin(target - rotAnim.r), Math.cos(target - rotAnim.r));
-  tweens.to(rotAnim, { r: target }, 1400, easeInOut, () => (viewRot = rotAnim.r));
+  if (zoomed) zoomTo(home.lon, home.lat);
+  else turnTo(home.lon);
+  lastTap = { lon: home.lon, lat: home.lat };
   earth.select(earth.countryAt(home.lon, home.lat));
   let line = fmt(T().lines.homeShow, { name: homeSpoken().text });
   if (STATIONS[station].id === 'day') line += ' ' + (isDayAt(home.lat, home.lon) ? T().lines.homeDay : T().lines.homeNight);
@@ -599,7 +722,7 @@ function isDayAt(lat: number, lon: number) {
   return Math.sin(r(lat)) * Math.sin(r(ss.lat)) + Math.cos(r(lat)) * Math.cos(r(ss.lat)) * Math.cos(r(lon - ss.lon)) > 0;
 }
 
-let lastOceanTalk = 0;
+let lastOceanTalk = -Infinity;
 function onTap(x: number, y: number) {
   const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   const ray = new THREE.Raycaster();
@@ -615,7 +738,10 @@ function onTap(x: number, y: number) {
     return;
   }
   if (id === 'moon') {
-    if (ray.ray.intersectsSphere(new THREE.Sphere(moonSys.moon.getWorldPosition(new THREE.Vector3()), 1.2))) mascot.say(T().lines.moonTap);
+    if (ray.ray.intersectsSphere(new THREE.Sphere(moonSys.moon.getWorldPosition(new THREE.Vector3()), 1.2))) {
+      if (moonZoom) mascot.say(T().lines.moonTap);
+      else setMoonZoom(true);
+    }
     return;
   }
   const g = earth.pick(ray.ray);
@@ -623,6 +749,7 @@ function onTap(x: number, y: number) {
   const c = earth.countryAt(g.lon, g.lat);
   if (!c) {
     earth.select(null);
+    lastTap = null;
     if (performance.now() - lastOceanTalk > 6000) {
       lastOceanTalk = performance.now();
       mascot.say(T().lines.ocean);
@@ -630,6 +757,7 @@ function onTap(x: number, y: number) {
     return;
   }
   earth.select(c);
+  lastTap = g;
   const said = featureSpoken(c, lang);
   if (geoContains(c, [home.lon, home.lat])) {
     mascot.say(fmt(said.plural ? T().lines.homePl : T().lines.home, { name: said.text }));
@@ -646,13 +774,30 @@ function visitBody(name: string) {
   dir.normalize();
   const dist = Math.max((r * (b.name === 'Saturn' ? 3.4 : 2.3)) / (TAN * safe().frac), 0.01);
   cameraFly(p.clone().add(dir.multiplyScalar(dist)), p, 2200);
-  setTimeout(() => (following = name), 2250);
+  following = null;
+  visiting = name;
+  setTimeout(() => {
+    if (visiting === name) following = name;
+  }, 2250);
   mascot.say(T().planets[name].say);
+  buildPlanets();
+  renderActions();
+}
+
+/** Back from a planet to the whole solar system. */
+function overview() {
+  following = null;
+  visiting = null;
+  cameraFly(overviewCam(), new THREE.Vector3(), 2200);
+  buildPlanets();
+  renderActions();
 }
 
 function toggleTrueScale() {
   const to = solar.trueScale > 0.5 ? 0 : 1;
   following = null;
+  visiting = null;
+  buildPlanets();
   tweens.to(solar, { trueScale: to }, 3200, easeInOut, undefined, renderActions);
   const f = 0.75 / safe().frac;
   cameraFly((to ? new THREE.Vector3(0, 1900, 2900) : new THREE.Vector3(0, 290, 460)).multiplyScalar(f), new THREE.Vector3(), 3200);
@@ -660,12 +805,20 @@ function toggleTrueScale() {
   setTimeout(renderActions, 50);
 }
 
+/** The count freezes time; afterwards it runs again, at its real pace so the row of Earths stays in place. */
+function resumeTime() {
+  speed = 1;
+  buildSpeeds();
+}
+
 function countEarths() {
   if (counting) return;
   counting = true;
+  moonZoom = false;
   moonSys.clearGhosts();
   speed = 0;
   buildSpeeds();
+  renderActions();
   const c = moonCamera();
   cameraFly(c.pos, c.target, 900);
   const n = moonSys.ghostCount();
@@ -685,6 +838,7 @@ function countEarths() {
       setTimeout(step, 260);
     } else {
       counting = false;
+      resumeTime();
       mascot.say(fmt(T().lines.countDone, { n }));
       confetti();
     }
@@ -709,9 +863,9 @@ function confetti() {
 }
 
 // ---------- pointer: drag to spin the Earth, tap to pick ----------
-let down: { x: number; y: number; vr: number; pitch: number; moved: boolean } | null = null;
+let down: { x: number; y: number; vr: number; pitch: number; panY: number; moved: boolean } | null = null;
 canvas.addEventListener('pointerdown', (e) => {
-  down = { x: e.clientX, y: e.clientY, vr: viewRot, pitch, moved: false };
+  down = { x: e.clientX, y: e.clientY, vr: viewRot, pitch, panY, moved: false };
 });
 window.addEventListener('pointermove', (e) => {
   if (!down) return;
@@ -721,11 +875,21 @@ window.addEventListener('pointermove', (e) => {
   const id = STATIONS[station].id;
   if (id === 'map' || id === 'wrap' || id === 'day') {
     tweens.cancel(rotAnim);
-    viewRot = down.vr + dx * (earth.state.wrap > 0.5 ? 0.007 : 0.0045);
+    const globe = earth.state.wrap > 0.5;
+    // Seen from closer (magnifier, wheel or pinch), the same finger movement must move the Earth less.
+    const near = globe ? (camera.position.length() - 1) / (globeCamera().length() - 1) : camera.position.z / flatCamera().z;
+    const k = THREE.MathUtils.clamp(near, 0.08, 1);
+    viewRot = down.vr + dx * (globe ? 0.007 : 0.0045) * k;
     if (earth.state.wrap > 0.98) {
-      pitch = THREE.MathUtils.clamp(down.pitch + dy * 0.005, -1.1, 1.1);
+      pitch = THREE.MathUtils.clamp(down.pitch + dy * 0.005 * k, -1.1, 1.1);
       const d = camera.position.length();
       camera.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d);
+    } else if (earth.state.wrap < 0.02 && k < 0.99) {
+      // The flat map, zoomed in, also slides up and down.
+      const z = camera.position.z;
+      const perPx = (2 * z * TAN) / window.innerHeight;
+      panY = THREE.MathUtils.clamp(down.panY + dy * perPx * 0.6, -panRoom(z), panRoom(z));
+      camera.position.y = controls.target.y = panY;
     }
   }
 });
@@ -825,17 +989,68 @@ function placeLabel(el: HTMLElement, world: THREE.Vector3, offsetPx = 0) {
   el.style.opacity = behind ? '0' : '1';
   el.style.transform = `translate(-50%, -100%) translate(${(tmp.x * 0.5 + 0.5) * window.innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * window.innerHeight - offsetPx}px)`;
 }
-labels.addEventListener('click', (e) => {
-  const body = (e.target as HTMLElement).dataset.body;
-  if (body) visitBody(body);
-});
+function pressLabel(el: HTMLElement) {
+  if (el.dataset.body) visitBody(el.dataset.body);
+  else if (el.dataset.moon && !moonZoom) setMoonZoom(true);
+}
+labels.addEventListener('click', (e) => pressLabel(e.target as HTMLElement));
 labels.addEventListener('keydown', (e) => {
-  const body = (e.target as HTMLElement).dataset.body;
-  if (body && (e.key === 'Enter' || e.key === ' ')) {
+  const el = e.target as HTMLElement;
+  if ((el.dataset.body || el.dataset.moon) && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    visitBody(body);
+    pressLabel(el);
   }
 });
+
+// Planet names: each goes above its planet, or under it, or beside it when a neighbour's name is in the way,
+// and a little further out when the planet itself sits behind a neighbour's name.
+const LABEL_ORDER = ['Earth', 'Sun', 'Jupiter', 'Saturn', 'Mars', 'Venus', 'Mercury', 'Uranus', 'Neptune'];
+const SLOTS = ['top', 'bottom', 'right', 'left'] as const;
+const labelSize = new Map<string, { w: number; h: number }>();
+const camUp = new THREE.Vector3();
+function layoutBodyLabels() {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const taken: [number, number, number, number][] = [];
+  // The planet being visited chooses first, then the Earth and the Sun, then the big ones.
+  const order = visiting ? [visiting, ...LABEL_ORDER.filter((n) => n !== visiting)] : LABEL_ORDER;
+  for (const n of order) {
+    const b = solar.body(n);
+    const el = b.label;
+    const p = b.mesh.getWorldPosition(new THREE.Vector3());
+    tmp.copy(p).project(camera);
+    let shown = tmp.z <= 1;
+    if (shown) {
+      const x = (tmp.x * 0.5 + 0.5) * W;
+      const y = (-tmp.y * 0.5 + 0.5) * H;
+      tmp.copy(p).addScaledVector(camUp, solar.radius(b.name)).project(camera);
+      const r = Math.hypot((tmp.x * 0.5 + 0.5) * W - x, (-tmp.y * 0.5 + 0.5) * H - y); // the planet's radius on screen
+      let size = labelSize.get(n);
+      if (!size) {
+        size = { w: el.offsetWidth, h: el.offsetHeight };
+        if (size.w) labelSize.set(n, size);
+      }
+      const { w, h } = size;
+      shown = false;
+      for (let far = 0; far < 3 && !shown; far++) {
+        for (const slot of SLOTS) {
+          const dx = r + 8 + far * w * 0.7;
+          const dy = r + 6 + far * (h + 4);
+          const lx = slot === 'right' ? x + dx : slot === 'left' ? x - dx - w : x - w / 2;
+          const ly = slot === 'top' ? y - dy - h : slot === 'bottom' ? y + dy : y - h / 2;
+          if (taken.some((q) => lx < q[0] + q[2] + 3 && lx + w + 3 > q[0] && ly < q[1] + q[3] + 3 && ly + h + 3 > q[1])) continue;
+          taken.push([lx, ly, w, h]);
+          el.style.transform = `translate(${lx}px, ${ly}px)`;
+          shown = true;
+          break;
+        }
+      }
+    }
+    el.style.opacity = shown ? '1' : '0';
+    el.style.pointerEvents = shown ? '' : 'none';
+  }
+}
 
 // ---------- phase inset ----------
 const phaseCanvas = $('#phase').querySelector('canvas')!;
@@ -894,7 +1109,17 @@ function frame(now: number) {
       lastOrbit = now;
     }
     placeLabel(earthLabel, new THREE.Vector3(0, 1.4, 0), 4);
-    placeLabel(moonLabel, moonSys.moon.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.5, 0)), 4);
+    const mp = moonSys.moon.getWorldPosition(new THREE.Vector3());
+    if (moonZoom) {
+      // Stay with the Moon as it moves along its orbit.
+      if (prevFollow.lengthSq() > 0) {
+        const d = mp.clone().sub(prevFollow);
+        camera.position.add(d);
+        controls.target.add(d);
+      }
+      prevFollow.copy(mp);
+    }
+    placeLabel(moonLabel, mp.add(new THREE.Vector3(0, 0.5, 0)), 4);
     drawPhase(moonPhase(date));
   }
 
@@ -909,10 +1134,7 @@ function frame(now: number) {
       }
       prevFollow.copy(p);
     } else prevFollow.set(0, 0, 0);
-    for (const b of solar.bodies) {
-      const p = b.mesh.getWorldPosition(new THREE.Vector3());
-      placeLabel(b.label, p.add(new THREE.Vector3(0, solar.radius(b.name) * 1.25, 0)), 6);
-    }
+    layoutBodyLabels();
   }
 
   $('#clock').textContent = date.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', {

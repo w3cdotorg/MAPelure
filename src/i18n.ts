@@ -53,7 +53,7 @@ export const STRINGS: Record<Lang, Strings> = {
           'Mercator a dessiné sa carte en 1569, pour les marins : elle garde les angles, pas les surfaces.',
         ],
         ask: [
-          'Où est-ce qu’on habite ? Tu peux le toucher ?',
+          'Où est-ce qu’on habite ? Tu peux le toucher ? (la loupe grossit la carte pour les petits pays)',
           'Pourquoi les ronds deviennent-ils de plus en plus gros en haut ?',
         ],
         myth: 'Une carte du monde « juste » n’existe pas : chaque carte choisit ce qu’elle déforme.',
@@ -89,15 +89,15 @@ export const STRINGS: Record<Lang, Strings> = {
       moon: {
         title: 'La Terre et la Lune, à la vraie échelle',
         idea:
-          "Ici les tailles ET les distances sont vraies, et la Lune est à sa vraie place aujourd'hui. On peut aligner une trentaine de Terres entre la Terre et la Lune. La partie éclairée de la Lune change selon où elle est par rapport au Soleil : ce sont les phases.",
+          "Ici les tailles ET les distances sont vraies, et la Lune est à sa vraie place aujourd'hui. On peut aligner entre 27 et 31 Terres entre la Terre et la Lune, selon le jour : la Lune s'approche et s'éloigne. La partie éclairée de la Lune change selon où elle est par rapport au Soleil : ce sont les phases.",
         numbers: [
-          'Distance Terre-Lune : 384 400 km en moyenne (environ 30 Terres).',
+          'Distance Terre-Lune : 384 400 km en moyenne, de 356 000 à 407 000 km selon le jour. Entre les deux, il y a la place pour 29 Terres en moyenne (de 27 à 31).',
           'La Lune fait le tour de la Terre en 27,3 jours ; d’une pleine Lune à la suivante : 29,5 jours.',
           'La Lune est 4 fois plus petite que la Terre.',
         ],
         ask: [
           'Compte les Terres avec Pélu !',
-          'Ce soir, à quoi ressemblera la Lune ? (regarde la petite fenêtre)',
+          'Ce soir, à quoi ressemblera la Lune ? (regarde la petite fenêtre, ou « Voir la Lune »)',
         ],
         myth: 'Les phases de la Lune ne sont pas l’ombre de la Terre. C’est la moitié éclairée de la Lune, vue de côté. L’ombre de la Terre, c’est l’éclipse, beaucoup plus rare.',
       },
@@ -146,6 +146,11 @@ export const STRINGS: Record<Lang, Strings> = {
       now: 'Maintenant',
       homeSetting: 'Où habitez-vous ?',
       homeShort: 'Notre pays',
+      zoom: 'Loupe',
+      overview: 'Tout voir',
+      moonZoom: 'Voir la Lune',
+      moonBack: 'Terre et Lune',
+      planetsNav: 'Aller voir une planète',
       close: 'Fermer',
       speedPause: 'Pause',
       speedReal: 'Temps réel',
@@ -168,6 +173,7 @@ export const STRINGS: Record<Lang, Strings> = {
       homeShow: "Voilà {name} : c'est là qu'on habite !",
       homeDay: 'Chez nous, en ce moment, il fait jour.',
       homeNight: 'Chez nous, en ce moment, il fait nuit.',
+      zoomOn: 'On regarde de plus près !',
       ocean: "Ça, c'est la mer. Il y a beaucoup plus de mer que de terre !",
       wrapped: 'Et voilà ! La carte est devenue une boule : la Terre !',
       unwrapped: 'Hop, on remet la carte à plat.',
@@ -221,7 +227,7 @@ export const STRINGS: Record<Lang, Strings> = {
           'On a Mercator map, Greenland looks as big as Africa. In reality Africa is 14 times larger.',
           'Mercator drew his map in 1569 for sailors: it keeps angles right, not areas.',
         ],
-        ask: ['Where do we live? Can you touch it?', 'Why do the circles get bigger and bigger at the top?'],
+        ask: ['Where do we live? Can you touch it? (the zoom button enlarges the map for small countries)', 'Why do the circles get bigger and bigger at the top?'],
         myth: 'There is no "correct" flat map of the world: every map chooses what it distorts.',
       },
       wrap: {
@@ -252,13 +258,13 @@ export const STRINGS: Record<Lang, Strings> = {
       moon: {
         title: 'The Earth and the Moon, true to scale',
         idea:
-          "Here sizes AND distances are real, and the Moon is where it really is today. About thirty Earths fit between the Earth and the Moon. The lit part of the Moon changes with its position relative to the Sun: those are the phases.",
+          "Here sizes AND distances are real, and the Moon is where it really is today. Between 27 and 31 Earths fit between the Earth and the Moon, depending on the day: the Moon moves closer and further away. The lit part of the Moon changes with its position relative to the Sun: those are the phases.",
         numbers: [
-          'Earth–Moon distance: 384,400 km on average (about 30 Earths).',
+          'Earth–Moon distance: 384,400 km on average, from 356,000 to 407,000 km depending on the day. There is room for 29 Earths in between on average (27 to 31).',
           'The Moon goes around the Earth in 27.3 days; from one full Moon to the next: 29.5 days.',
           'The Moon is 4 times smaller than the Earth.',
         ],
-        ask: ['Count the Earths with Peelu!', 'What will the Moon look like tonight? (see the little window)'],
+        ask: ['Count the Earths with Peelu!', 'What will the Moon look like tonight? (see the little window, or "See the Moon")'],
         myth: "Moon phases are not Earth's shadow. They are the sunlit half of the Moon seen from the side. Earth's shadow on the Moon is an eclipse, which is much rarer.",
       },
       sun: {
@@ -303,6 +309,11 @@ export const STRINGS: Record<Lang, Strings> = {
       now: 'Now',
       homeSetting: 'Where do you live?',
       homeShort: 'Our country',
+      zoom: 'Zoom',
+      overview: 'See everything',
+      moonZoom: 'See the Moon',
+      moonBack: 'Earth and Moon',
+      planetsNav: 'Go and see a planet',
       close: 'Close',
       speedPause: 'Pause',
       speedReal: 'Real time',
@@ -325,6 +336,7 @@ export const STRINGS: Record<Lang, Strings> = {
       homeShow: "Here is {name}: that's where we live!",
       homeDay: 'At home, right now, it is daytime.',
       homeNight: 'At home, right now, it is night-time.',
+      zoomOn: "Let's look closer!",
       ocean: "That's the sea. There is much more sea than land!",
       wrapped: 'Ta-da! The map became a ball: the Earth!',
       unwrapped: 'Back to a flat map.',
